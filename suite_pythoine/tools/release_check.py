@@ -1,4 +1,4 @@
-"""Suite Pythoine 1.0.0-x2.10 Wave-2 entry source/security release gate (Qt-free).
+"""Suite Pythoine 1.0.0 source/security release gate (Qt-free).
 
 The pre-0.8.1 gate tested the now-retired central registry as a contract. This
 replacement exercises the live filesystem/launcher/Recovery contract instead.
@@ -9,9 +9,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import re
 import sys
-import xml.etree.ElementTree as ET
 
 from suite_pythoine import __version__
 from suite_pythoine.catalogue.component_catalog import load_catalog, catalog_revision, extension_union, mime_type_union
@@ -82,8 +80,15 @@ from suite_pythoine.qa.docs_x27_regressions import run_regressions as docs_x27_t
 from suite_pythoine.qa.theme_x28_regressions import run_regressions as theme_x28_tests
 from suite_pythoine.qa.app_catalogue_x29_regressions import run_regressions as x29_tests
 from suite_pythoine.qa.theme_x210_regressions import run_regressions as x210_tests
+from suite_pythoine.qa.release100_regressions import run_regressions as release100_tests
+from suite_pythoine.qa.developer_mode_101_regressions import run_regressions as developer101_tests
+from suite_pythoine.qa.developer_operations_102_regressions import run_regressions as developer102_tests
+from suite_pythoine.qa.developer_ui_103_regressions import run_regressions as developer103_tests
+from suite_pythoine.qa.appimage_build_104_regressions import run_regressions as builder104_tests
+from suite_pythoine.qa.appimage_build_105_regressions import run_regressions as builder105_tests
+from suite_pythoine.qa.appimage_build_106_regressions import run_regressions as builder106_tests
 
-VERSION = '1.0.0-x2.10'
+VERSION = '1.0.7'
 PACKAGE = Path(__file__).resolve().parent.parent
 ROOT = PACKAGE.parent
 EXCLUDED = {'.git', '.venv', 'venv', 'env', 'ENV', 'build', 'dist', '__pycache__', '.pytest_cache', '.mypy_cache', '.ruff_cache'}
@@ -131,20 +136,8 @@ def audit(errors: list[str]) -> None:
     require('.md' in extension_union() and '.rtf' in extension_union(), 'catalogue extension union regressed')
     require('application/pdf' in mime_type_union(), 'Reader MIME union regressed')
     require(catalog_revision(PACKAGE/'components.json') >= 1, 'catalogue revision regressed')
-    build = (PACKAGE/'packaging/fedora/build-appimage.sh').read_text(encoding='utf8')
-    test = (PACKAGE/'packaging/fedora/test-appimage.sh').read_text(encoding='utf8')
-    require(f'APP_VERSION="{VERSION}"' in build and f'VERSION="{VERSION}"' in test, 'Fedora script versions')
-    for token in ('umask 022', 'check_non_privileged_policy', 'SOURCE_MANIFEST', 'BUILD_REQUIREMENTS', 'SUITE_PYTHOINE_ALLOW_ROOT_BUILD'):
-        require(token in build, f'Builder safeguard removed: {token}')
-    require(not re.search(r'(^|[\s;])(?:sudo|pkexec|dnf)\s+(?:install|update|upgrade)', build, re.M),
-            'system-level package installation introduced to user builder')
-    req = (PACKAGE/'packaging/pyinstaller/build-requirements.txt').read_text(encoding='utf8')
-    require('\\n' not in req and any(line.strip().startswith('PyInstaller') for line in req.splitlines()),
-            'PyInstaller build requirement absent or malformed')
-    metadata = ET.parse(PACKAGE/'packaging/appimage/io.github.brunonlinespace.suite-pythoine.metainfo.xml').getroot()
-    releases = metadata.find('releases')
-    require(releases is not None and len(releases) == 1 and releases[0].attrib.get('version') == VERSION,
-            'AppStream current-only release version mismatch')
+    require(not (PACKAGE/'packaging').exists(), 'retired per-app packaging tree still bundled')
+    require((PACKAGE/'portable/run-suite-pythoine.sh').is_file(), 'Portable runner is missing')
     for rel in ('install_wizard.py', 'app.py', 'version_history.py', 'registry.py', 'routing/routing_index.py', 'recovery.py', 'purge_wizard.py', 'asset_removal.py', 'prune_policy.py', 'operation_ui.py', 'developer/developer_intake_vault.py', 'editor_watcher.py', 'store/store_content.py'):
         require((PACKAGE/rel).is_file(), f'Missing required production module: {rel}')
     wizard = (PACKAGE/'install_wizard.py').read_text(encoding='utf8')
@@ -187,7 +180,7 @@ def audit(errors: list[str]) -> None:
     for name,path in actual.items():
         if name in listed:
             require(hashlib.sha256(path.read_bytes()).hexdigest() == listed[name], f'SOURCE_MANIFEST checksum mismatch: {name}')
-    print('PASS: version, trusted catalogue, packaging, registry-free boundaries, strict source manifest')
+    print('PASS: version, trusted catalogue, retired-packaging boundary, registry-free boundaries, strict source manifest')
     lifecycle_tests(errors)
     print('PASS: filesystem lifecycle regression suite' if not errors else 'CHECK: filesystem lifecycle regression suite')
     developer_tests(errors)
@@ -266,6 +259,13 @@ def audit(errors: list[str]) -> None:
     theme_x28_tests(errors)
     x29_tests(errors)
     x210_tests(errors)
+    release100_tests(errors)
+    developer101_tests(errors)
+    developer102_tests(errors)
+    developer103_tests(errors)
+    builder104_tests(errors)
+    builder105_tests(errors)
+    builder106_tests(errors)
     print('PASS: 1.0.0-x2.5 frozen x1.8 production dependencies/ownership baseline' if not errors else 'CHECK: x2.0 dependency baseline')
     print('PASS: 1.0.0-x1.8 immutable README/LICENSE/repository-root regression' if not errors else 'CHECK: 1.0.0-x1.8 repository regression')
     print('PASS: 1.0.0-x1.8 tracing-default and shared Qt helper regression' if not errors else 'CHECK: 1.0.0-x1.8 regressions')
