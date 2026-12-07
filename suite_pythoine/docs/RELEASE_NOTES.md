@@ -1,3 +1,13 @@
+# Suite Pythoine 1.0.0 — Factory Packaging Transition
+
+- Promoted the version identity from `1.0.0-x2.10` to **`1.0.0`**.
+- Removed the Suite-specific `suite_pythoine/packaging/` tree (Fedora AppImage scripts, AppDir metadata/assets, and PyInstaller build requirements). Application releases are now packaged through the external factory.
+- Kept Suite's independent, in-app AppImage Builder, launch, installation, recovery, routing and Store implementations unchanged.
+- Updated the root README release marker and retired-packaging QA/release checks; the remainder of the root README, including the existing gallery links, remains unchanged.
+- This source promotion does not constitute a verified factory build or Fedora/KDE GUI acceptance test.
+
+---
+
 # Suite Pythoine 1.0.0-x2.10 — Safe Qt Appearance Guard Shutdown
 
 **Baseline:** issued `1.0.0-x2.9`. Focused native-crash mitigation following MaqaronyPad 1.1.7's appearance-guard lifetime pattern; no Wave 2 module relocation.
