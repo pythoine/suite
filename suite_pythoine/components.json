@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "publisher_id": "brunonlinespace",
-  "catalog_revision": 13,
+  "catalog_revision": 14,
   "components": [
     {
       "id": "suite-pythoine",
@@ -45,7 +45,7 @@
       "appimage_prefixes": [
         "Suite-Pythoine"
       ],
-      "repository": "brunonlinespace/suite-pythoine",
+      "repository": "suite-pythoine/suite-pythoine",
       "mime_types": [
         "text/plain",
         "text/x-log",

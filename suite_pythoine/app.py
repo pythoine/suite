@@ -50,12 +50,13 @@ from .install_inspection import inspect_editor_zip
 from .install_wizard import EditorInstallWizard
 from .appimage_inspection import inspect_appimage
 from .appimage_wizard import AppImageInstallWizard
-from .appimage_build_wizard import ManagedAppImageBuildWizard
+from .appimage_build.appimage_build_controller import AppImageBuildController
 from .recovery_restore_wizard import RecoveryRestoreWizard
 from .self_restore import HubSelfRestoreWizard
 from .recovery import recovery_available, validate_recovery_archive
-from .developer.developer_archive import exact_source_version, retain_developer_source_zip
-from .developer.developer_policy import developer_intake_drop, developer_retain_drop
+from .developer.developer_controller import DeveloperModeController
+from .developer.developer_actions import DeveloperOperations
+from .developer.developer_ui import DeveloperModeUI
 from .editor_watcher import EditorDirectoryWatcher
 from .installer import (
     InstallError,
@@ -64,7 +65,6 @@ from .installer import (
     desktop_entry_status,
     desktop_entry_runtime,
     desktop_entry_exec_command,
-    find_appimage_build_script,
     portable_desktop_entry_status,
     retire_managed_desktop_entry,
     install_icon,
@@ -101,7 +101,6 @@ from .store.store_content import (
 from .developer.developer_intake import (
     DeveloperComponentCatalog,
     DeveloperIntakeConfig,
-    DeveloperIntakeDialog,
 )
 from .developer.developer_intake_vault import cleanup_stale_intake_vaults
 from .routing.routing_index import build_index_payload
@@ -141,7 +140,7 @@ from .root_transition import transition_legacy_default_root
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 APP_ICON_PATH = ASSETS_DIR / "suite-pythoine-256.png"
 ABOUT_ICON_PATH = ASSETS_DIR / "suite-pythoine-128.png"
-GITHUB_URL = "https://github.com/brunonlinespace/suite-pythoine"
+GITHUB_URL = "https://github.com/suite-pythoine/suite-pythoine"
 ISSUES_URL = f"{GITHUB_URL}/issues"
 
 
@@ -156,6 +155,7 @@ class SuiteWindow(QMainWindow):
         with trace_span("window_cleanup_stale_intake_vaults"):
             cleanup_stale_intake_vaults()
         self.developer_config = DeveloperIntakeConfig(runtime.developer_intake_config_path)
+        self.developer_mode = DeveloperModeController(self.developer_config)
         self.developer_catalog = DeveloperComponentCatalog(runtime.developer_component_catalog_path)
         self.components: list[EditorEntry] = []
         self.editors: list[EditorEntry] = []
@@ -224,10 +224,7 @@ class SuiteWindow(QMainWindow):
         self.splitter.setCollapsible(0, True)
         self.splitter.setStretchFactor(0, 0)
         self.splitter.setStretchFactor(1, 1)
-        self.dev_status_badge = QLabel("DEV MODE")
-        self.dev_status_badge.setStyleSheet("QLabel { font-weight: bold; padding: 2px 7px; border: 1px solid palette(mid); border-radius: 4px; }")
-        self.dev_status_badge.setToolTip("Developer Mode adds optional build controls. Drop ZIP normally for Intake, Shift+drop to install normally, or Ctrl+drop to retain Recovery.")
-        self.statusBar().addPermanentWidget(self.dev_status_badge)
+        DeveloperModeUI.install_status_badge(self)
         self.stack = QStackedWidget()
         self.splitter.addWidget(self.stack)
         self.splitter.splitterMoved.connect(self._remember_sidebar_width)
@@ -420,25 +417,7 @@ class SuiteWindow(QMainWindow):
         self.store_action.triggered.connect(self.show_store)
         tools.addAction(self.store_action)
         tools.addSeparator()
-        self.developer_action = QAction("Developer Mode", self, checkable=True)
-        self.developer_action.setShortcut("F12")
-        self.developer_action.setToolTip("Normal installation plus optional build controls; normal ZIP drop opens Intake, Shift+ZIP bypasses Intake to install, and Ctrl+ZIP retains Recovery. State persists.")
-        self.developer_action.triggered.connect(self._toggle_developer_mode)
-        tools.addAction(self.developer_action)
-        self.developer_intake_action = QAction("Developer Intake…", self)
-        self.developer_intake_action.setShortcut("Ctrl+Alt+Shift+D")
-        self.developer_intake_action.setToolTip("Open Developer Intake; in Developer Mode a normal ZIP drop also opens Intake, while Shift+ZIP bypasses it for normal installation.")
-        self.developer_intake_action.triggered.connect(lambda _checked=False: self.developer_intake_prompt())
-        tools.addAction(self.developer_intake_action)
-        self.retain_source_zip_action = QAction("Retain Source ZIP (Recovery Only)…", self)
-        self.retain_source_zip_action.setShortcut("Ctrl+Alt+Shift+R")
-        self.retain_source_zip_action.setToolTip(
-            "Developer Mode only: retain an exact-version, trusted source ZIP in managed Recovery "
-            "without installing Portable, building AppImage or changing the active version. "
-            "Alternatively hold Ctrl while dropping a source ZIP."
-        )
-        self.retain_source_zip_action.triggered.connect(lambda _checked=False: self.retain_developer_source_zip_prompt())
-        tools.addAction(self.retain_source_zip_action)
+        DeveloperModeUI.install_menu_actions(self, tools)
 
         help_menu = self.menuBar().addMenu("Help")
         self.documentation_action = QAction("Documentation", self)
@@ -509,12 +488,7 @@ class SuiteWindow(QMainWindow):
         self.store_button.clicked.connect(self.show_store)
         layout.addWidget(self.store_button)
 
-        self.dev_sidebar_badge = QLabel("DEV MODE ACTIVE")
-        self.dev_sidebar_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.dev_sidebar_badge.setStyleSheet("QLabel { font-weight: bold; padding: 4px; border: 1px solid palette(mid); border-radius: 4px; }")
-        self.dev_sidebar_badge.setToolTip("Normal ZIP drops open Developer Intake; hold Shift while dropping to bypass Intake and install normally.")
-        layout.addWidget(self.dev_sidebar_badge)
-
+        DeveloperModeUI.install_sidebar_badge(self, layout)
         self.status = QLabel("Ready.")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
@@ -647,27 +621,7 @@ class SuiteWindow(QMainWindow):
         self.statusBar().showMessage(text, 8000)
 
     def _sync_developer_mode_ui(self) -> None:
-        active = self.developer_config.enabled
-        if hasattr(self, "developer_action"):
-            self.developer_action.blockSignals(True)
-            self.developer_action.setChecked(active)
-            self.developer_action.blockSignals(False)
-        for action_name in ("developer_intake_action", "retain_source_zip_action"):
-            if hasattr(self, action_name):
-                action = getattr(self, action_name)
-                action.setVisible(active)
-                action.setEnabled(active)
-        if hasattr(self, "dev_sidebar_badge"):
-            self.dev_sidebar_badge.setVisible(active)
-        if hasattr(self, "dev_status_badge"):
-            self.dev_status_badge.setVisible(active)
-        # App Pages are cached. Developer-only controls therefore exist in the
-        # page once and are shown/hidden in place instead of forcing discovery
-        # and wholesale App Page reconstruction on every F12 toggle.
-        for control in self.findChildren(QWidget):
-            if bool(control.property("suite_developer_only")):
-                control.setVisible(active)
-        self.setWindowTitle(app_dialog_title("Dashboard") + (" — Developer Mode" if active else ""))
+        DeveloperModeUI.sync(self)
 
     def _watcher_refresh_requested(self) -> None:
         """Coalesce watcher noise generated by Suite's own managed mutations."""
@@ -2704,7 +2658,7 @@ class SuiteWindow(QMainWindow):
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, parent=dialog)
         copy_button = buttons.addButton("Copy Details", QDialogButtonBox.ButtonRole.ActionRole)
         copy_button.clicked.connect(lambda _checked=False: QApplication.clipboard().setText(information.toPlainText()))
-        if self.developer_config.enabled:
+        if self.developer_mode.enabled:
             development_button = buttons.addButton("Open Development Folder", QDialogButtonBox.ButtonRole.ActionRole)
             development_button.clicked.connect(lambda _checked=False: self._open_development_folder(editor))
         buttons.rejected.connect(dialog.reject)
@@ -3523,7 +3477,7 @@ class SuiteWindow(QMainWindow):
 
     def _prune_editor(self, editor: EditorEntry) -> None:
         """Developer Mode Prune presets, executed by the shared asset-removal engine."""
-        if not self.developer_config.enabled:
+        if not self.developer_mode.enabled:
             QMessageBox.information(
                 self, app_dialog_title("Developer Mode Required"),
                 "Prune is available only in Developer Mode (F12)."
@@ -3776,76 +3730,16 @@ class SuiteWindow(QMainWindow):
     def _reconcile_direct_built_appimage_desktop(
         self, editor: EditorEntry, version: EditorVersionInfo, before_command: tuple[str, ...] | None
     ) -> tuple[str | None, Path | None, bool]:
-        """Developer builds do not create or silently retarget desktop launchers."""
-        return None, None, False
+        return AppImageBuildController._reconcile_direct_built_appimage_desktop(self, editor, version, before_command)
 
     def _finalize_direct_built_appimage_desktop(
         self, editor: EditorEntry, version: EditorVersionInfo, runtime: str | None,
         desktop: Path | None, changed: bool
     ) -> None:
-        """Mirror committed direct-build desktop ownership into sidecars/database."""
-        if runtime is None or desktop is None or not desktop.is_file():
-            return
-        if is_hub(editor):
-            self._sync_suite_appimage_sidecars(editor, version, desktop, runtime)
-        else:
-            self._sync_component_appimage_sidecars(editor, version, desktop, runtime)
-        if changed:
-            self._refresh_desktop_database(desktop.parent)
+        return AppImageBuildController._finalize_direct_built_appimage_desktop(self, editor, version, runtime, desktop, changed)
 
     def build_appimage_from_portable(self, editor: EditorEntry, version: EditorVersionInfo) -> None:
-        """Build/rebuild one exact managed AppImage from its managed Portable."""
-        if not self.developer_config.enabled:
-            QMessageBox.information(self, app_dialog_title('Developer Mode Required'),
-                                    'AppImage Build/Rebuild is available only in Developer Mode (F12).')
-            return
-        if version.validation_issue:
-            QMessageBox.warning(self, app_dialog_title('Unverified Version'), version.validation_issue)
-            return
-        if not sys.platform.startswith("linux"):
-            QMessageBox.information(self, app_dialog_title("AppImage Not Supported"), "Managed AppImage building is available only on Linux.")
-            return
-        if is_hub(editor) and version.version == __version__ and self.runtime.running_as_appimage and version.has_appimage and version.managed_record:
-            QMessageBox.information(
-                self, app_dialog_title("Running AppImage"),
-                "The currently running Suite Pythoine AppImage cannot rebuild itself. Launch the Portable runtime or another Suite version first."
-            )
-            return
-        if not version.has_portable or version.portable_root is None:
-            QMessageBox.information(self, app_dialog_title("Portable Source Unavailable"), f"{editor.name} {version.version} has no buildable Portable source.")
-            return
-        builder = find_appimage_build_script(version.portable_root)
-        if builder is None:
-            QMessageBox.information(
-                self, app_dialog_title("AppImage Builder Not Found"),
-                f"No supported AppImage builder was found inside {editor.name} {version.version} Portable."
-            )
-            return
-
-        self._close_about_dialog()
-        try:
-            wizard = ManagedAppImageBuildWizard(
-                self, editor, version,
-                editors_root=self.editors_root,
-                installed_dir=self._installed_dir(),
-                config=self.config,
-                launcher=self.launcher,
-                register_callback=self._register_managed_installation,
-                reconcile_callback=self._reconcile_direct_built_appimage_desktop,
-                finalize_desktop_callback=self._finalize_direct_built_appimage_desktop,
-                refresh_desktop_callback=self._refresh_desktop_database,
-                finished_callback=lambda: None,
-            )
-        except (InstallError, OSError, ValueError) as exc:
-            QMessageBox.critical(self, app_dialog_title("Build AppImage Failed"), str(exc))
-            return
-        wizard.exec()
-        self.refresh_editors(automatic=True)
-        if wizard.succeeded:
-            verb = "Rebuilt" if wizard.rebuild else "Built"
-            self._status(f"{verb} managed AppImage for {editor.name} {version.version} from its exact Portable source.")
-        elif wizard.started and wizard.finished:
-            self._status(f"AppImage build for {editor.name} {version.version} stopped: {wizard.error_message}")
+        return AppImageBuildController.build_appimage_from_portable(self, editor, version)
 
     def restore_portable_from_recovery_action(self, editor: EditorEntry, version: EditorVersionInfo) -> None:
         """Restore one exact Portable from its retained managed Recovery archive."""
@@ -4856,57 +4750,7 @@ class SuiteWindow(QMainWindow):
         return bool(wizard.progress.succeeded)
 
     def retain_developer_source_zip_prompt(self, zip_path: Path | None = None) -> bool:
-        """Menu or Ctrl+ZIP drop into Recovery only, without installing a runtime."""
-        if not self.developer_config.enabled:
-            return False
-        if zip_path is None:
-            selected, _ = QFileDialog.getOpenFileName(
-                self, app_dialog_title("Retain Source ZIP — Recovery Only"),
-                str(Path.home()), "Source ZIP archives (*.zip)",
-            )
-            if not selected:
-                return False
-            zip_path = Path(selected)
-        try:
-            inspection = inspect_editor_zip(
-                zip_path, python_executable=self.launcher.python_executable(),
-            )
-            version = exact_source_version(inspection)
-            destination = recovery_root(self.editors_root, inspection.name, version)
-        except (InstallError, OSError, ValueError) as exc:
-            QMessageBox.critical(self, app_dialog_title("Cannot Retain Source ZIP"), str(exc))
-            return False
-        response = QMessageBox.question(
-            self, app_dialog_title("Retain Source ZIP — Recovery Only"),
-            f"Application: {inspection.name} ({inspection.editor_id})\n"
-            f"Exact version: {version}\n"
-            f"Source ZIP: {inspection.zip_path}\n"
-            f"SHA-256: {inspection.archive_sha256}\n\n"
-            f"Managed destination:\n{destination}\n\n"
-            "Only the validated original ZIP and its Recovery metadata will be retained. "
-            "No Portable will be extracted, no AppImage built, no desktop integration "
-            "changed, and no version made active. Existing Recovery is never overwritten.\n\n"
-            "Retain this source ZIP?",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
-            QMessageBox.StandardButton.Cancel,
-        )
-        if response != QMessageBox.StandardButton.Yes:
-            return False
-        try:
-            result = retain_developer_source_zip(inspection, self.editors_root)
-        except (InstallError, OSError, ValueError) as exc:
-            QMessageBox.critical(self, app_dialog_title("Cannot Retain Source ZIP"), str(exc))
-            return False
-        self.refresh_editors(automatic=True)
-        outcome = "Already retained" if result.already_retained else "Retained"
-        self._status(f"{outcome}: {inspection.name} {version} source ZIP (Recovery only).")
-        QMessageBox.information(
-            self, app_dialog_title("Source ZIP Retained"),
-            f"{outcome} in managed Recovery:\n{result.archive}\n\n"
-            "The source ZIP was not installed or extracted. Restore Portable… "
-            "remains available from the exact-version App Page.",
-        )
-        return True
+        return DeveloperOperations.retain_developer_source_zip_prompt(self, zip_path)
 
     def _show_component_after_install(self, component_id: str) -> bool:
         """Navigate to the canonical destination for one successfully installed component."""
@@ -4988,28 +4832,7 @@ class SuiteWindow(QMainWindow):
         return bool(wizard.progress_page.succeeded)
 
     def _run_developer_intake(self, zip_path: Path | None = None) -> bool:
-        """Open Developer Intake itself, optionally preloading a Developer Mode ZIP drop."""
-        if not self.developer_config.enabled:
-            return False
-        if zip_path is not None and zip_path.suffix.casefold() != '.zip':
-            return False
-        self._close_about_dialog()
-        dialog = DeveloperIntakeDialog(
-            self, self.developer_config, self.developer_catalog,
-            open_path_callback=self.launcher.open_path,
-        )
-        if zip_path is not None and not dialog.load_zip(zip_path.expanduser().resolve(strict=False)):
-            return False
-        dialog.exec()
-        install_zip = dialog.install_requested_zip
-        try:
-            if install_zip is not None:
-                return self.install_editor_zip(install_zip)
-            return True
-        finally:
-            # Keep the private exact archive alive through the synchronous guided
-            # installer handoff, then remove it on success, failure or cancel.
-            dialog.cleanup_session_vault()
+        return DeveloperOperations._run_developer_intake(self, zip_path)
 
     def developer_intake_prompt(self) -> bool:
         """Open Developer Intake without forcing a ZIP chooser first."""
@@ -5092,24 +4915,8 @@ class SuiteWindow(QMainWindow):
                 path = Path(url.toLocalFile())
                 if forced == "beespector":
                     self._launch_component_argument("beespector", str(path.resolve(strict=False)), "Beespector")
-                elif developer_intake_drop(
-                    self.developer_config.enabled, path.name, modifier_value,
-                    shift_mask=int(Qt.KeyboardModifier.ShiftModifier.value),
-                    other_modifiers=int((Qt.KeyboardModifier.ControlModifier
-                                         | Qt.KeyboardModifier.AltModifier
-                                         | Qt.KeyboardModifier.MetaModifier).value),
-                    forced_override=bool(forced),
-                ):
-                    self._open_developer_intake_zip(path)
-                elif developer_retain_drop(
-                    self.developer_config.enabled, path.name, modifier_value,
-                    ctrl_mask=int(Qt.KeyboardModifier.ControlModifier.value),
-                    other_modifiers=int((Qt.KeyboardModifier.ShiftModifier
-                                         | Qt.KeyboardModifier.AltModifier
-                                         | Qt.KeyboardModifier.MetaModifier).value),
-                    forced_override=bool(forced),
-                ):
-                    self.retain_developer_source_zip_prompt(path)
+                elif DeveloperOperations.handle_developer_zip_drop(self, path, modifier_value, forced):
+                    pass
                 else:
                     self.route_file(path)
             else:
@@ -5269,11 +5076,11 @@ class SuiteWindow(QMainWindow):
 
     @traced_operation("developer_mode_toggle")
     def _toggle_developer_mode(self, checked: bool) -> None:
-        if not self.developer_config.set_enabled(bool(checked), save=True):
+        if not self.developer_mode.set_enabled(checked):
             QMessageBox.critical(self, app_dialog_title("Developer Mode Error"), f"Could not save Developer Intake state to {self.developer_config.path}")
             self._sync_developer_mode_ui(); return
         self._sync_developer_mode_ui()
-        self._status("Developer Mode enabled (ZIP Intake; Shift+ZIP install; Ctrl+ZIP retain Recovery)." if checked else "Developer Mode disabled.")
+        self._status(self.developer_mode.status_message(checked))
 
     def _toggle_dashboard_icons(self, checked: bool) -> None:
         self.dashboard.set_show_icons(bool(checked))
@@ -5694,11 +5501,11 @@ class SuiteWindow(QMainWindow):
         description.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(description)
         details = QLabel(
-            f"<a href='{GITHUB_URL}'>{GITHUB_URL}</a><br>"
+            "<a href='https://github.com/suite-pythoine/'>https://github.com/suite-pythoine/</a><br>"
             "Built on Python and PyQt6, with the shared brunonlinespace pad-family interface.<br>"
             f"<b>Preferences:</b> {html.escape(str(self.runtime.config_path))}<br><br>"
-            "Copyright © 2026 Bruno Machado<br>"
-            "[<a href='https://github.com/brunonlinespace/'>https://github.com/brunonlinespace/</a>]<br>"
+            "Copyright © 2026 Bruno Machado "
+            "(<a href='https://github.com/brunonlinespace/'>brunonlinespace</a>)<br>"
             "Licensed under the GNU General Public License v3 or later.",
             dialog,
         )

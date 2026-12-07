@@ -1,2 +1,2 @@
-__version__ = "1.0.0-x2.10"
+__version__ = "1.0.7"
 APP_NAME = "Suite Pythoine"

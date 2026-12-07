@@ -35,6 +35,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from .developer.developer_ui import DeveloperModeUI
 from . import APP_NAME, __version__
 from .config import ConfigService
 from .catalogue.component_policy import is_backend_only_component
@@ -150,8 +151,7 @@ class WelcomePage(BrandedPage):
         formats = ", ".join(inspection.extensions) if inspection.extensions else "Not declared"
         details.addRow("Supported formats:", _plain_label(formats, wrap=True))
         if developer_mode:
-            builder = inspection.builder_relative or "No AppImage builder detected"
-            details.addRow("AppImage builder:", _plain_label(builder, wrap=False))
+            DeveloperModeUI.add_installer_builder_detail(details, inspection, _plain_label)
         icon_source = inspection.icon_relative or "No suitable application icon detected"
         icon_label = _plain_label(icon_source, wrap=False)
         icon_label.setToolTip(icon_source)
@@ -224,7 +224,7 @@ class OptionsPage(BrandedPage):
         # an OPTIONAL build step; it is never selected automatically.
         self.build_appimage.setChecked(False)
         self.build_appimage.setEnabled(self.developer_mode and can_build)
-        self.build_appimage.setVisible(self.developer_mode)
+        DeveloperModeUI.set_installer_option_visible(self.build_appimage, self.developer_mode)
         if not self._linux_appimage_available:
             self.build_appimage.setToolTip("Managed AppImage building is available on Linux.")
         elif destination.exists() and self._existing_builder is None:
@@ -238,14 +238,14 @@ class OptionsPage(BrandedPage):
         self.keep_failed_build_files = QCheckBox("Keep temporary AppImage build/output files if the build fails (for troubleshooting)")
         self.keep_failed_build_files.setChecked(False)
         self.keep_failed_build_files.setEnabled(False)
-        self.keep_failed_build_files.setVisible(self.developer_mode)
+        DeveloperModeUI.set_installer_option_visible(self.keep_failed_build_files, self.developer_mode)
         self.keep_failed_build_files.setToolTip("Normally Suite removes temporary build environments and generated dist output after a failed build to avoid wasting disk space.")
         box.addWidget(self.keep_failed_build_files)
 
         self.install_icon = QCheckBox("Install the application logo with the managed AppImage")
         self.install_icon.setChecked(False)
         self.install_icon.setEnabled(False)
-        self.install_icon.setVisible(self.developer_mode)
+        DeveloperModeUI.set_installer_option_visible(self.install_icon, self.developer_mode)
         box.addWidget(self.install_icon)
 
         self.desktop = QCheckBox("Create or update the application-menu launcher for the active version")
@@ -258,7 +258,7 @@ class OptionsPage(BrandedPage):
         preserve_portable = existing_editor is not None and existing_editor.launch_mode == "portable"
         self.prefer_installed.setChecked(False)
         self.prefer_installed.setEnabled(False)
-        self.prefer_installed.setVisible(self.developer_mode)
+        DeveloperModeUI.set_installer_option_visible(self.prefer_installed, self.developer_mode)
         box.addWidget(self.prefer_installed)
 
         self.delete_zip = QCheckBox("Delete the original ZIP after every selected step succeeds")
