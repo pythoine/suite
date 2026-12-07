@@ -1,0 +1,52 @@
+name: Sync organisation profile
+
+on:
+  schedule:
+    - cron: '15 4 * * *'
+      timezone: Europe/London
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-organisation-profile
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'suite-pythoine/.github'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out organisation profile repository
+        uses: actions/checkout@v4
+
+      - name: Fetch and synchronise the authoritative README
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp)
+          trap 'rm -f "$tmp"' EXIT
+          curl --fail --silent --show-error --location --retry 3 \
+            --max-time 60 \
+            https://raw.githubusercontent.com/suite-pythoine/suite-pythoine/main/README.md \
+            --output "$tmp"
+          test -s "$tmp"
+          # The source README begins with a centred logo before its title.
+          grep -Fqx '# Suite Pythoine' "$tmp"
+          # Make the source-relative logo render from the organisation profile.
+          sed -i \
+            's|src="suite_pythoine/assets/suite-pythoine-256.png"|src="https://raw.githubusercontent.com/suite-pythoine/suite-pythoine/main/suite_pythoine/assets/suite-pythoine-256.png"|' \
+            "$tmp"
+          mkdir -p profile
+          if cmp -s "$tmp" profile/README.md; then
+            echo 'Profile already up to date.'
+            exit 0
+          fi
+          cp "$tmp" profile/README.md
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- profile/README.md
+          git commit -m 'Synchronise Suite Pythoine organisation profile'
+          git push
