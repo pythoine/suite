@@ -66,12 +66,18 @@ def run_regressions(errors: list[str]) -> None:
     check(not (PKG/'store_bridge.py').exists() and not (PKG/'store_content.py').exists(),
           'obsolete Store module copy remains')
     check(hashlib.sha256((ROOT/'README.md').read_bytes()).hexdigest()
-          =='fe6f1c1714906fa04e177603efb82b5de3953ec1ceebef3178f8d07c9ddaa9e5', 'immutable root README changed')
+          =='957534a9e9631603f877ac193161711c91bf9d0810cde47ca1a90495d33e86cd', 'immutable root README changed')
     check(hashlib.sha256((ROOT/'LICENSE').read_bytes()).hexdigest()
           ==data['license_sha256'], 'original LICENSE changed')
     original=data['original_sha256']
     expected={original_x23_path(moves.get(rel,rel)).relative_to(ROOT).as_posix() for rel in original} | set(data['new_production_files']) | {'suite_pythoine/developer/__init__.py','suite_pythoine/routing/__init__.py','suite_pythoine/runtime/__init__.py'}
     expected.add('suite_pythoine/ui/shell/theme_guard.py')  # approved x2.8 theme handler
+    expected.add('suite_pythoine/developer/developer_controller.py')  # 1.0.1 approved mode controller
+    expected.add('suite_pythoine/developer/developer_actions.py')  # 1.0.2 approved operations transfer
+    expected.add('suite_pythoine/developer/developer_ui.py')  # 1.0.3 approved Developer UI isolation
+    expected.add('suite_pythoine/appimage_build/__init__.py')
+    expected.add('suite_pythoine/appimage_build/appimage_build_controller.py')  # 1.0.5 approved builder coordination  # 1.0.4 approved builder package
+    expected.add('suite_pythoine/appimage_build/host_contract.py')  # 1.0.6 typing-only builder contract
     current={'main.py'} | {p.relative_to(ROOT).as_posix()
         for p in PKG.rglob('*.py')
         if not any(k in p.relative_to(PKG).parts for k in ('qa','tools','packaging'))}

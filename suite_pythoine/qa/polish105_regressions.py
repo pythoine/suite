@@ -20,7 +20,8 @@ def run_regressions(errors: list[str]) -> None:
 
     app = read_app_with_presentations()
     intake = (PACKAGE / "developer/developer_intake.py").read_text(encoding="utf8")
-    install = (PACKAGE / "install_wizard.py").read_text(encoding="utf8")
+    from .developer_ui_103_compat import install_wizard_102_source
+    install = install_wizard_102_source((PACKAGE / "install_wizard.py").read_text(encoding="utf8"))
     purge = (PACKAGE / "purge_wizard.py").read_text(encoding="utf8")
     operation_ui = (PACKAGE / "operation_ui.py").read_text(encoding="utf8")
 

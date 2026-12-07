@@ -61,8 +61,9 @@ def run_regressions(errors: list[str]) -> None:
     require('"icon"' not in catalog and '"icon_path"' not in catalog,
             "0.9.3 unexpectedly added icon paths to the replaceable catalogue schema")
 
-    builder = (package / "packaging" / "fedora" / "build-appimage.sh").read_text(encoding="utf8")
-    require('--add-data "${VERIFIED_SOURCE}/suite_pythoine/assets:suite_pythoine/assets"' in builder,
-            "frozen Hub build no longer includes bundled catalogue assets")
+    # The Suite-specific Fedora builder was retired in 1.0.0; its former
+    # --add-data assertion is replaced by the shipped source-asset boundary.
+    require((package / "assets" / "catalog").is_dir(),
+            "bundled catalogue assets disappeared during packaging retirement")
 
     print("PASS: 0.9.3 distinct trusted catalogue icon fallbacks and AppImage-only precedence")

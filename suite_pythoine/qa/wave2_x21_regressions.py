@@ -97,6 +97,14 @@ def run_regressions(errors: list[str]) -> None:
                        if p in ('suite_pythoine/runtime_launcher.py','suite_pythoine/runtime_paths.py')
                        else p) for p in expected_paths} | {'suite_pythoine/routing/__init__.py','suite_pythoine/runtime/__init__.py'}
     expected_paths.add('suite_pythoine/ui/shell/theme_guard.py')  # x2.8 explicit appearance correction
+    expected_paths.add('suite_pythoine/developer/developer_controller.py')  # 1.0.1 approved mode controller
+    expected_paths.add('suite_pythoine/developer/developer_actions.py')  # 1.0.2 approved operations transfer
+    expected_paths.add('suite_pythoine/developer/developer_ui.py')  # 1.0.3 approved Developer UI isolation
+    expected_paths.add('suite_pythoine/appimage_build/__init__.py')  # 1.0.4 approved builder package
+    expected_paths.discard('suite_pythoine/appimage_build_wizard.py')
+    expected_paths.add('suite_pythoine/appimage_build/appimage_build_wizard.py')
+    expected_paths.add('suite_pythoine/appimage_build/appimage_build_controller.py')  # 1.0.5 approved build coordination
+    expected_paths.add('suite_pythoine/appimage_build/host_contract.py')  # 1.0.6 typing-only builder contract
     current_paths = {'main.py'} | {
         p.relative_to(ROOT).as_posix()
         for p in PKG.rglob('*.py')
@@ -124,6 +132,8 @@ def run_regressions(errors: list[str]) -> None:
             actual = 'suite_pythoine/routing/' + name
         if name in ('runtime_launcher.py','runtime_paths.py'):
             actual = 'suite_pythoine/runtime/' + name
+        if actual == 'suite_pythoine/appimage_build_wizard.py':
+            actual = 'suite_pythoine/appimage_build/appimage_build_wizard.py'
         file = ROOT / actual
         if not file.is_file():
             check(False, f'missing relocated source {actual}')
@@ -149,5 +159,5 @@ def run_regressions(errors: list[str]) -> None:
 
     # Documentation/repository identities must remain unchanged.
     check(hashlib.sha256((ROOT/'README.md').read_bytes()).hexdigest()
-          == 'fe6f1c1714906fa04e177603efb82b5de3953ec1ceebef3178f8d07c9ddaa9e5',
+          == '957534a9e9631603f877ac193161711c91bf9d0810cde47ca1a90495d33e86cd',
           'immutable GitHub README was modified')

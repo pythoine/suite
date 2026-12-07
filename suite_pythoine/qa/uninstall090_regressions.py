@@ -196,7 +196,6 @@ def run_regressions(errors: list[str]) -> None:
     source = (PACKAGE/'suite_uninstall.py').read_text()
     tour = (PACKAGE/'ui/dialogs/quick_tour.py').read_text()
     config = (PACKAGE/'config.py').read_text()
-    package = (PACKAGE/'packaging/fedora/build-appimage.sh').read_text()
     check(all(token in source for token in ('Uninstall Hub Only','Selective Suite Purge','Full Suite Purge',
           'Nothing else is selected by default', 'remove_hub_preferences','remove_component_preferences',
           'confirm.setChecked(False)', 'full_confirm.setChecked(False)', 'pass_fds=(read_fd,)',
@@ -224,7 +223,7 @@ def run_regressions(errors: list[str]) -> None:
           'reviewed uninstall handoff does not preserve the confirmed preference snapshot')
     check("if mode == 'full'" in source and "if mode == 'selective' else False" in source,
           'FULL must offer optional selected-application preferences removal')
-    check('suite_uninstall_worker.py:suite_pythoine' in package, 'frozen build missing standalone worker source')
+    check((PACKAGE / 'suite_uninstall_worker.py').is_file(), 'standalone uninstall worker source missing')
     check(len(ast.literal_eval(next(n.value for n in ast.parse(tour).body
            if isinstance(n,ast.AnnAssign) and isinstance(n.target,ast.Name) and n.target.id=='CHAPTERS'))) == 12,
           'Quick Tour chapter coverage incomplete')

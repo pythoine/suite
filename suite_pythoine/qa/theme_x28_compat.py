@@ -8,6 +8,9 @@ from __future__ import annotations
 
 def x27_source(relative: str, source: str) -> str:
     if relative in ("suite_pythoine/app.py", "app.py"):
+        if 'from .appimage_build.appimage_build_controller import AppImageBuildController' in source:
+            from .appimage_build_105_compat import app_104_source
+            source = app_104_source(source)
         from .theme_x210_compat import x29_app_source
         source = x29_app_source(source)
         change = "from .ui.shell.theme_guard import AppearanceThemeGuard\n"

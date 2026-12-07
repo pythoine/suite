@@ -22,7 +22,17 @@ def run_regressions(errors: list[str]) -> None:
     ledger = json.loads(LEDGER.read_text(encoding="utf-8"))
     for rel, sha in ledger["unchanged_production_sha256"].items():
         path = ROOT / rel
-        check(path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == sha,
+        if rel == "suite_pythoine/appimage_build_wizard.py":
+            path = PKG / "appimage_build/appimage_build_wizard.py"
+        if rel == "suite_pythoine/appimage_build_wizard.py" and path.is_file():
+            from .appimage_build_104_compat import wizard_103_source
+            candidate = wizard_103_source(path.read_text(encoding="utf-8")).encode("utf-8")
+        elif rel == "suite_pythoine/install_wizard.py" and path.is_file():
+            from .developer_ui_103_compat import install_wizard_102_source
+            candidate = install_wizard_102_source(path.read_text(encoding="utf-8")).encode("utf-8")
+        else:
+            candidate = path.read_bytes() if path.is_file() else b""
+        check(path.is_file() and hashlib.sha256(candidate).hexdigest() == sha,
               "unapproved production modification: " + rel)
     app = (PKG / "app.py").read_text(encoding="utf-8")
     check(hashlib.sha256(x29_app_source(app).encode()).hexdigest() == ledger["old_app_sha256"],
@@ -30,7 +40,7 @@ def run_regressions(errors: list[str]) -> None:
     guard = (PKG / "ui/shell/theme_guard.py").read_text(encoding="utf-8")
     check(hashlib.sha256(guard.encode()).hexdigest() != ledger["old_guard_sha256"],
           "theme shutdown guard not patched")
-    check(hashlib.sha256((ROOT / "README.md").read_bytes()).hexdigest() == "fe6f1c1714906fa04e177603efb82b5de3953ec1ceebef3178f8d07c9ddaa9e5",
+    check(hashlib.sha256((ROOT / "README.md").read_bytes()).hexdigest() == "957534a9e9631603f877ac193161711c91bf9d0810cde47ca1a90495d33e86cd",
           "approved root README changed")
     tree = ast.parse(guard)
     cls = next(node for node in tree.body if isinstance(node, ast.ClassDef)

@@ -91,8 +91,9 @@ def run_regressions(errors: list[str]) -> None:
           (PACKAGE/'ui/pages/installed_applications.py').read_text(encoding='utf8'),
           "extracted inventory widget imports missing")
 
+    from .wave2_x25_source import current_path
     for relative, digest in BASELINE_PRODUCTION_SHA256.items():
-        file = ROOT / relative
+        file = current_path(relative)
         check(file.is_file() and preserved_sha256(file) == digest,
               f"x1.5 production code unexpectedly changed: {relative}")
 

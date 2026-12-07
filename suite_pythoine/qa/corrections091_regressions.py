@@ -24,7 +24,6 @@ def run_regressions(errors: list[str]) -> None:
     inventory_page = (PACKAGE / "ui/pages/installed_applications.py").read_text(encoding="utf8")
     uninstall = (PACKAGE / 'suite_uninstall.py').read_text(encoding='utf-8')
     uninstall_worker = (PACKAGE / 'suite_uninstall_worker.py').read_text(encoding='utf-8')
-    builder = (PACKAGE / 'packaging/fedora/build-appimage.sh').read_text(encoding='utf-8')
 
     check('Search installed applications…' in inventory_page, 'Installed Applications placeholder not broadened')
     check('for column in (0, 1, 2, 3' in inventory_page,
@@ -48,8 +47,8 @@ def run_regressions(errors: list[str]) -> None:
           'uninstall wizard does not use the Suite logo/branded page contract')
     check("'notify-send'" in uninstall_worker or '"notify-send"' in uninstall_worker,
           'post-exit uninstall has no desktop success/failure notification attempt')
-    check('suite_self_restore_worker.py:suite_pythoine' in builder,
-          'frozen build omits readable standalone self-restore worker')
+    check((PACKAGE / 'suite_self_restore_worker.py').is_file(),
+          'standalone self-restore worker absent after packaging retirement')
 
     # Provenance is artifact-sidecar state and must survive later metadata refreshes.
     with tempfile.TemporaryDirectory(prefix='suite091-provenance-') as folder:

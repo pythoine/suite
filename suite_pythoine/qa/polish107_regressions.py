@@ -19,7 +19,8 @@ def run_regressions(errors: list[str]) -> None:
     prune_widget = (PACKAGE / "ui" / "widgets" / "prune.py").read_text(encoding="utf8")
     inventory_widget = (PACKAGE / "ui" / "widgets" / "inventory.py").read_text(encoding="utf8")
     intake = (PACKAGE / "developer/developer_intake.py").read_text(encoding="utf8")
-    wizard = (PACKAGE / "install_wizard.py").read_text(encoding="utf8")
+    from .developer_ui_103_compat import install_wizard_102_source
+    wizard = install_wizard_102_source((PACKAGE / "install_wizard.py").read_text(encoding="utf8"))
 
     # Active Version remains the narrower first scope and Recovery retention
     # remains nested/default-off. 0.10.9 deliberately moves the scope checkbox

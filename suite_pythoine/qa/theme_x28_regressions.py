@@ -280,9 +280,17 @@ def run_regressions(errors: list[str]) -> None:
     # Old code is available through exact, fail-closed reverse transforms.
     for relative, old_sha in X27_PRODUCTION_SHA256.items():
         file=PKG/relative
+        if relative == 'appimage_build_wizard.py':
+            file=PKG/'appimage_build/appimage_build_wizard.py'
         check(file.is_file(),'missing previously present production file: '+relative)
         if not file.is_file(): continue
         current=file.read_text(encoding='utf8')
+        if relative == 'appimage_build_wizard.py':
+            from .appimage_build_104_compat import wizard_103_source
+            current = wizard_103_source(current)
+        if relative == 'install_wizard.py':
+            from .developer_ui_103_compat import install_wizard_102_source
+            current = install_wizard_102_source(current)
         if relative == 'ui/pages/application.py':
             from .app_page_x29_compat import x28_application_source
             current = x28_application_source(current)

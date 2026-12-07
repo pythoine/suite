@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 EXPECTED_ADDITIONS = {'texypad': 'brunonlinespace/texypad', 'kapitulindo': 'brunonlinespace/kapitulindo', 'beespector-lite': 'brunonlinespace/beespector-lite', 'crawlindo': 'brunonlinespace/crawlindo', 'youlindo': 'brunonlinespace/youlindo', 'sbookypad': 'brunonlinespace/sbookypad', 'gitten': 'brunonlinespace/gitten', 'python-lair': 'brunonlinespace/python-lair'}
 ORIGINAL_DECLARATIONS = {'suite-pythoine': 'brunonlinespace/suite-pythoine', 'maqaronypad': 'brunonlinespace/maqaronypad', 'markopad': 'brunonlinespace/markopad', 'nuxpad': 'brunonlinespace/nuxpad.py', 'riqatonypad': 'brunonlinespace/riqatonypad', 'ricopad': 'brunonlinespace/ricopad', 'sheepy-pad': 'brunonlinespace/sheepy-pad', 'timblee-pad': 'brunonlinespace/timblee-pad', 'jsts-pad': 'brunonlinespace/jsts-pad', 'portapad': 'brunonlinespace/portapad', 'beespector': 'brunonlinespace/beespector', 'linspectacles': 'linspectacles', 'maqaronydesk': 'brunonlinespace/maqaronydesk', 'marko-plus': 'brunonlinespace/marko-plus', 'riqatonydesk': 'brunonlinespace/riqatonydesk', 'rico-plus': 'brunonlinespace/rico-plus', 'store-pythoine': 'brunonlinespace/store-pythoine'}
 NON_REPOSITORY_FINGERPRINT = "20ec8ae0cd3ee5fe38b0fbf2b0cc452de90e3bf78b18881989f8f005c1fa21f5"
-READ_ME_SHA256 = "fe6f1c1714906fa04e177603efb82b5de3953ec1ceebef3178f8d07c9ddaa9e5"
+READ_ME_SHA256 = "957534a9e9631603f877ac193161711c91bf9d0810cde47ca1a90495d33e86cd"
 LICENSE_SHA256 = "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
 
 
@@ -33,8 +33,8 @@ def run_regressions(errors: list[str]) -> None:
         check(by_id.get(ident, {}).get('repository') == value,
               f'missing or unexpected new repository: {ident}')
     for ident, value in ORIGINAL_DECLARATIONS.items():
-        if ident in {'nuxpad', 'linspectacles'}:
-            continue  # x2.9 explicitly corrects these two; x2.9 regression validates them.
+        if ident in {'nuxpad', 'linspectacles', 'suite-pythoine'}:
+            continue  # x2.9 adjusts two; 1.0.7 adjusts the Hub's own repository.
         check(by_id.get(ident, {}).get('repository') == value,
               f'previously declared repository modified: {ident}')
     check(set(by_id) == set(EXPECTED_ADDITIONS) | set(ORIGINAL_DECLARATIONS),
