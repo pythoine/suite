@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="suite_pythoine/assets/suite-pythoine-256.png" alt="Suite Pythoine">
+  <img src="https://raw.githubusercontent.com/suite-pythoine/suite-pythoine/main/suite_pythoine/assets/suite-pythoine-256.png" alt="Suite Pythoine">
 </p>
 
 # Suite Pythoine
@@ -18,9 +18,9 @@ discovery, and application management in one consistent interface.
 The individual applications remain useful on their own. Suite Pythoine
 simply gives them a shared home.
 
-**Current release:** `1.0.0-x2.10`
+**Current release:** `1.0.7`
 
-**Repository:** https://github.com/brunonlinespace/suite-pythoine
+**Repository:** https://github.com/suite-pythoine/suite-pythoine
 
 ---
 
