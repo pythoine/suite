@@ -16,7 +16,6 @@ from ... import __version__
 from ...registry import EditorEntry, EditorVersionInfo
 from ...catalogue.component_policy import is_backend_only_component, is_hub
 from ...catalogue.component_catalog import profile_for_id
-from ...installer import find_appimage_build_script
 from ...storage_layout import recovery_root
 from ...recovery import recovery_available
 from ...version_history import build_version_history_rows
@@ -109,34 +108,6 @@ def build_version_management_frame(self: SuiteWindow, editor: EditorEntry, versi
         lambda _checked=False, target=version_info: self.uninstall_appimage_runtime(editor, target)
     )
 
-    rebuild = bool(version_info.has_appimage)
-    build_appimage = QPushButton("Rebuild AppImage…" if rebuild else "Build AppImage…")
-    builder = (find_appimage_build_script(portable_folder)
-               if version_info.has_portable and portable_folder is not None else None)
-    running_suite_appimage_rebuild = bool(
-        is_hub(editor) and rebuild and version_info.version == __version__
-        and self.runtime.running_as_appimage
-    )
-    build_enabled = bool(
-        sys.platform.startswith("linux") and builder is not None
-        and not running_suite_appimage_rebuild and not version_info.validation_issue
-    )
-    build_appimage.setEnabled(build_enabled)
-    if not build_enabled:
-        if running_suite_appimage_rebuild:
-            build_appimage.setToolTip("The currently running Suite AppImage cannot rebuild itself. Launch another runtime first.")
-        elif not sys.platform.startswith("linux"):
-            build_appimage.setToolTip("Managed AppImage building is available only on Linux.")
-        elif version_info.validation_issue:
-            build_appimage.setToolTip("Resolve this exact version's identity/validation problem before building.")
-        else:
-            build_appimage.setToolTip("No supported AppImage builder was found inside this exact Portable version.")
-    build_appimage.clicked.connect(
-        lambda _checked=False, target=version_info: self.build_appimage_from_portable(editor, target)
-    )
-    build_appimage.setProperty("suite_developer_only", True)
-    build_appimage.setVisible(self.developer_config.enabled)
-
     restore_portable = QPushButton("Restore Portable…")
     running_suite_portable = bool(
         is_hub(editor)
@@ -173,7 +144,7 @@ def build_version_management_frame(self: SuiteWindow, editor: EditorEntry, versi
         open_folder.clicked.connect(lambda _checked=False, target=folder: self.launcher.open_path(target))
     add_action_row(None, (make_active, open_folder, remove_version))
     add_action_row("Portable Runtime", (launch_portable, open_portable, restore_portable, uninstall_portable))
-    add_action_row("AppImage Runtime", (launch_appimage, open_appimage, build_appimage, uninstall_appimage))
+    add_action_row("AppImage Runtime", (launch_appimage, open_appimage, uninstall_appimage))
     return version_frame
 
 

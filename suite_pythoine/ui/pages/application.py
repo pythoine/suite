@@ -12,6 +12,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
 from ...registry import EditorEntry, EditorVersionInfo
+from ..shell.dashboard import PalettePanel
 from ...catalogue.component_policy import is_backend_only_component
 from ...catalogue.component_catalog import profile_for_id
 from ...storage_layout import editor_root, is_within, recovery_root
@@ -51,10 +52,9 @@ def add_details_identity_header(layout: QVBoxLayout, name: str, kind: str, icon_
 
 def build_current_version_frame(self: SuiteWindow, editor: EditorEntry, version_info: EditorVersionInfo) -> QFrame:
     """Compact current-version control surface; full administration remains in Version History."""
-    frame = QFrame()
-    frame.setFrameShape(QFrame.Shape.StyledPanel)
+    frame = PalettePanel(variant="metric")
     body = QVBoxLayout(frame)
-    body.setContentsMargins(10, 8, 10, 8)
+    body.setContentsMargins(16, 14, 16, 14)
 
     labels = [version_info.version, "Active"]
     if version_info.desktop_integrated or (
@@ -168,14 +168,10 @@ def populate_editor_details(self: SuiteWindow, layout: QVBoxLayout, editor: Edit
         row = QHBoxLayout()
         for action in actions:
             button_text, callback, enabled, tooltip = action[:4]
-            developer_only = bool(action[4]) if len(action) > 4 else False
             button = QPushButton(button_text)
             button.setEnabled(enabled)
             if tooltip:
                 button.setToolTip(tooltip)
-            if developer_only:
-                button.setProperty("suite_developer_only", True)
-                button.setVisible(self.developer_config.enabled)
             button.clicked.connect(callback)
             row.addWidget(button)
         row.addStretch(1)
@@ -193,7 +189,7 @@ def populate_editor_details(self: SuiteWindow, layout: QVBoxLayout, editor: Edit
     ),) if sys.platform.startswith("linux") else ()
     technical_actions = ((
         "Technical Details…", lambda: self._show_editor_technical_details(editor), True,
-        "View and copy active-version paths, Desktop ID and launcher diagnostics.", True,
+        "View and copy active-version paths, Desktop ID and launcher diagnostics.",
     ),)
 
     application_actions: tuple[tuple, ...]
@@ -358,10 +354,8 @@ def populate_editor_details(self: SuiteWindow, layout: QVBoxLayout, editor: Edit
         removal_button.clicked.connect(lambda _checked=False: self.purge_editor(editor))
     prune_button = QPushButton("Prune…")
     prune_button.setToolTip(
-        "Developer Mode: review additive Prune to This App / Prune to Active Version scopes before removing managed assets."
+        "Review additive Prune to This App / Prune to Active Version scopes before removing managed assets."
     )
-    prune_button.setProperty("suite_developer_only", True)
-    prune_button.setVisible(self.developer_config.enabled)
     prune_button.clicked.connect(lambda _checked=False, target=editor: self._prune_editor(target))
     _style_destructive_button(prune_button)
     maintenance_row.addWidget(prune_button)
