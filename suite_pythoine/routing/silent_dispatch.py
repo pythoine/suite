@@ -17,7 +17,7 @@ from ..storage_layout import editors_root_default
 
 ASK_EVERY_TIME = "__ask_every_time__"
 INSPECTOR_FALLBACK_ASK = "__ask_every_time__"
-INSPECTOR_FALLBACK_IDS = ("beespector", "beespector-lite")
+INSPECTOR_FALLBACK_IDS = ("beespector",)
 
 _SANITIZED_VARIABLES = frozenset(
     {
@@ -189,8 +189,8 @@ def _launch(target: RoutingTarget, path: Path | None = None) -> tuple[bool, str 
 def inspector_fallback_targets(targets: Iterable[RoutingTarget]) -> list[RoutingTarget]:
     """Return installed inspection Readers eligible only for zero-candidate fallback.
 
-    This helper deliberately does *not* call document_candidates(): Beespector and
-    Beespector Lite remain routing=false and therefore can never enter normal
+    This helper deliberately does *not* call document_candidates(): Beespector
+    remains routing=false and therefore can never enter normal
     validated extension routing or MIME ownership.
     """
     by_id = {target.component_id: target for target in targets}

@@ -1,3 +1,109 @@
+## Suite Pythoine 1.2.3 — PortaDesk catalogue and public README corrections
+
+- Add PortaDesk as a launch-only Extension (catalogue revision 19), using the supplied 2.1.5 metadata and original PNG logo. Its active configuration subdirectory is `portadesk2`. Existing catalogue profiles and routing/MIME unions are unchanged.
+- Root README: index PortaDesk alongside PortaPad, unindex gitten only in the README, link Store Pythoine, remove the XML claim from Timblee Pad, correct the publisher website, replace the three retained gallery URLs and remove the obsolete AppImage Builder gallery and build claim. Preserve all unrelated content.
+- No UI, installer, routing, runtime, recovery or theme changes.
+
+## Suite Pythoine 1.2.2 — Dashboard and Tools menu corrections
+
+- Use APPLICATION WORKSPACE and the agreed “Each installed tool” Dashboard description. Preserve existing hero artwork and layout.
+- Replace the Dashboard New File… button with Launch…, using the existing File → Launch… (F5) chooser in all sidebar modes. File → New File… (Ctrl+N) and individual card actions remain unchanged.
+- In List and Grid views, click or tab to focus a card, then double-click or press Return/keypad Enter to open its existing App Page. Preserve individual card buttons, search and empty-space behavior.
+- Move Refresh Applications directly below the Store/Get More Applications action in Tools, retaining Shift+F5 and its existing callback. Remove the now-orphaned leading separator; update the shortcut inventory group.
+- Exact 1.2.1 parent. Root README version only. All unrelated files and artwork preserved.
+
+## Suite Pythoine 1.2.1 — Sidebar status inherits theme text colour
+
+- Remove the 1.2.0 orange text overrides on the persistent sidebar status line. The label and message now use Qt's normal inherited text colour in System, Pythoine Light and Pythoine Dark.
+- Retain the 1.2.0 one-point font-size reduction, original status wording, accessible plain-text label and a bold "Status:" prefix. Dynamic message content remains HTML-escaped.
+- Preserve the existing sidebar geometry, the temporary status bar, theme guard, navigation, launch, catalogue and management behaviour. Source lineage: exact 1.2.0 ZIP; root README current-version marker only.
+
+## Suite Pythoine 1.2.0 — Sidebar status typography and colour
+
+- Reduce the persistent sidebar status label's font by one point (where the current font permits), without changing the sidebar width, status-message wording or the temporary window status bar.
+- Use two restrained orange shades for the **Status:** prefix and its message, with separate high-contrast combinations for Light and Dark surfaces, including System appearance transitions.
+- Escape dynamic status text before rendering; retain its accessible plain-text name. Refresh the label through the existing theme guard rather than adding event filters or changing application theming.
+- Source lineage: exact 1.1.9 archive. No changes to the application catalogue, navigation, launcher, shortcuts, workflows, original artwork, or protected management engines. Root README version marker only.
+
+## Suite Pythoine 1.1.9 — Contextual File Launch and refresh shortcut
+
+- File → Launch… (F5) launches the application shown on an installed App Page or its Version History page using the existing normal/active-runtime launch route. The page identity, not sidebar selection, determines the target.
+- On Dashboard and non-application Hub pages, File → Launch… retains its existing application-chooser dialogue. An uninstalled catalogue component reports unavailable rather than launching an unrelated application.
+- File → Launch… shortcut changes from F4 to **F5**; Tools → Refresh Applications moves from F5 to **Shift+F5**. Its handler, menu location and discovery behaviour are unchanged.
+- Quick Tour and the live shortcut inventory reflect the new binding. Existing launch, dashboard, navigation, catalogue, installation, routing, recovery, layout, theme, and artwork code remain unchanged.
+- Based exclusively on the issued 1.1.8 archive. Root README changes only the current-version reference.
+
+## Suite Pythoine 1.1.8 — Sidebar and theme labels
+
+- Remove the redundant **APPLICATION LIBRARY** heading from the sidebar; retain the existing application tree and category labels.
+- Relabel only the two App Theme entries as **Pythoine Light** and **Pythoine Dark**; **System** remains unchanged.
+- Keep the existing `light`/`dark`/`system` saved values and appearance behaviour, with the corresponding shortcut-inventory and status-message labels updated for consistency.
+- Derived exclusively from the issued 1.1.7 source; no changes to catalogue, application management, search, routing, installation, artwork, Qt theme engine or sidebar layout geometry beyond deleting the redundant label.
+- Root README changed only for the current release version.
+
+## Suite Pythoine 1.1.7 — About label and dashboard density
+
+- In About, relabel only the existing configuration-file path from **Preferences** to **Configuration**; do not rename any menus, dialogs, controls or settings.
+- Remove the redundant **Explore applications** heading immediately above the Dashboard search row, without changing search, sorting, refresh or the application catalogue.
+- Derived directly from 1.1.6; preserve the View separator, Atlas appearance, catalogue, runtime, installation, artwork and every other function.
+- The root README changes only in its current-release version.
+
+## Suite Pythoine 1.1.6 — View menu separator
+
+- Added one separator in View between Sidebar Position and Full Screen.
+- Left Full Screen (F11), App Theme, sidebar placement and all other commands unchanged.
+- Derived exclusively from 1.1.5. No dashboard, installation, runtime, catalogue or visual changes.
+
+## 1.1.5 — Atlas dashboard information-density correction
+
+- Removed the three oversized Editors, Readers and Extensions metric cards from the Dashboard, leaving the existing application catalogue summary as the single count display.
+- Kept the original live count calculation, search/filter summaries and empty-state messages unchanged.
+- Recovered the card row's vertical space for the catalogue. No changes to the hero, drop bar, search/sort, application cards, sidebar, themes or application management.
+- Original artwork and protected management engines remain unchanged. Live Qt appearance/layout acceptance is pending.
+
+## 1.1.4 — Pythoine Atlas: dashboard and workspace presentation
+
+- Reworked the Dashboard into a palette-responsive application workspace with a branded hero, live Editor/Reader/Extension metrics, and improved search/discovery hierarchy.
+- Reworked component cards with more readable headings, native action controls, neutral rounded surfaces and restrained orange accents.
+- Refined the sidebar and floating launcher typography and spacing, preserving every existing action and callback.
+- Reused Atlas palette-painted section surfaces on the application Current Version controls.
+- Kept the existing System/Light/Dark palette logic and live theme guard; Atlas surfaces repaint from current native palette roles without injecting global widget stylesheets.
+- No changes to component catalogue, installations, launch/runtime handlers, AppImage build engine, storage, or original image assets.
+- GUI appearance and live KDE theme transitions require host validation.
+
+## 1.1.3 — Installer identity and small UI corrections only
+
+- Show Application ID and Publisher ID separately in both installation welcome pages; keep inspection and installation logic unchanged.
+- The 1.1.2 About text already contains no Ricopad reference. Add RiqatonyPad to the existing shared interface credit and increase the default width from 940 to 980 px.
+- Move App Theme immediately below Full Screen in View and remove the separator before Full Screen. Keep existing actions, shortcuts and theme behavior.
+- Root README version marker only. Catalogue revision and all application identities unchanged.
+
+## 1.1.2 — Catalogue branding, logos and repository corrections only
+
+- Rename Nuxpad and PortaPad display names; replace Crawlindo, Youlindo, Sbookypad and Kapitulindo identities with Qrawlina, Youlina, Sbooqydoo and QapytuPad, respectively. Existing URL override shortcuts and routing capabilities remain unchanged.
+- Move Suite-family repository destinations to `pythoine`, with `pythoine/suite` and `pythoine/store`; publisher and author remain `brunonlinespace`. External LinSpectacles and publisher profile links remain unchanged.
+- Bundle the supplied original brunonlinespace PNG and extract the original embedded PNG artwork from both SVG catalogue logos. Rename four logo files without altering artwork. All 21 bundled identities have PNG logos.
+- Root README changes restricted to the authorised version, name and repository-link substitutions. Catalogue revision 18; older names cannot be restored by cached catalogues. No user files deleted.
+
+## 1.1.1 — Beespector Lite removal only
+
+- Removes Beespector Lite from the catalogue, Store, discovery, installation recognition and inspection fallback, including saved fallback choices. No legacy entry or successor alias. Existing files are not deleted.
+- Catalogue revision 17; full Beespector remains unchanged as the sole eligible unsupported-file inspection fallback. All unrelated application profiles and features remain unchanged.
+
+## 1.1.0 — Component catalogue correction only
+
+- Removes Markopad, Marko Plus, Ricopad, Rico Plus and Texypad from the trusted catalogue, discovery, Store projection, import recognition and saved routing state; no legacy listings or successor aliases remain. Old application directories and files are not deleted.
+- Adds Texdillo Pad using the supplied 0.0.5 manifest identity (`texdillopad`), original icon, `.tex` / `.bib` capabilities and the requested `brunonlinespace/texdillo-pad` repository. Catalogue revision 16 prevents older caches from taking precedence; higher-revision cached catalogues cannot revive removed identities.
+- No unrelated feature, layout, installation transaction, recovery or removal algorithm changes. Historical audit records and historical QA are retained as records, not live product support.
+
+## 1.0.9 — Developer Mode and in-Suite AppImage Builder retirement
+
+- Removes Suite-owned Developer Mode, Developer Intake, developer-only folder controls and the in-Suite AppImage Builder and optional ZIP-installer build step.
+- **F12** launches the installed `brunonlinespace` extension using Suite's existing application launcher, or reports when it is unavailable.
+- **Prune** is a normal reviewed management action; **Technical Details** are always available.
+- Preserves normal Portable ZIP installation, validated Recovery retention, direct AppImage installation, Version History and all established managed-asset removal algorithms.
+- Historical regression scripts for the retired functionality remain unchanged as records; the current release gate verifies the smaller live source and preservation boundaries. Live Fedora/Windows Qt acceptance remains outstanding.
+
 # Suite Pythoine 1.0.0 — Factory Packaging Transition
 
 - Promoted the version identity from `1.0.0-x2.10` to **`1.0.0`**.

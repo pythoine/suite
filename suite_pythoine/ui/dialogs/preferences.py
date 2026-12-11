@@ -28,7 +28,6 @@ from PyQt6.QtWidgets import (
 from ... import APP_NAME
 from ...catalogue.component_policy import document_candidates, is_backend_only_component, is_hub
 from ...config import ConfigService
-from ...developer.developer_intake import DeveloperComponentCatalog, DeveloperIntakeConfig, DeveloperSettingsDialog
 from ...recovery import recovery_available
 from ...registry import EditorEntry, EditorVersionInfo, saved_launch_mode
 from ...runtime.runtime_paths import RuntimePaths
@@ -110,8 +109,6 @@ class GeneralPreferencesDialog(QDialog):
         editors_root: Path,
         editors: list[EditorEntry],
         suite_entry: EditorEntry | None = None,
-        developer_config: DeveloperIntakeConfig | None = None,
-        developer_catalog: DeveloperComponentCatalog | None = None,
     ) -> None:
         super().__init__(parent)
         self.controller = parent
@@ -122,8 +119,6 @@ class GeneralPreferencesDialog(QDialog):
         self._managed_editors_root = Path(editors_root)
         self.editors = list(editors)
         self.suite_entry = suite_entry
-        self.developer_config = developer_config
-        self.developer_catalog = developer_catalog
         self.routing_boxes: dict[str, QComboBox] = {}
         self.setWindowTitle(app_dialog_title("Hub Preferences"))
         self.setMinimumSize(820, 640)
@@ -131,7 +126,7 @@ class GeneralPreferencesDialog(QDialog):
         self.tabs = QTabWidget()
         layout.addWidget(self.tabs, 1)
 
-        # 1. General: application storage, launch runtime, Dashboard and Developer.
+        # 1. General: application storage, launch runtime and Dashboard.
         general = QWidget()
         general_layout = QVBoxLayout(general)
         info = QLabel(
@@ -203,30 +198,6 @@ class GeneralPreferencesDialog(QDialog):
         self.show_quick_tour_on_startup.setChecked(bool(config.get("show_quick_tour_on_startup", True)))
         general_layout.addWidget(self.show_quick_tour_on_startup)
 
-        developer_group = QGroupBox("Developer")
-        developer_layout = QVBoxLayout(developer_group)
-        self.developer_enabled = QCheckBox("Enable Developer Mode  (F12)")
-        self.developer_enabled.setChecked(bool(developer_config.enabled) if developer_config is not None else False)
-        self.developer_enabled.setToolTip(
-            "Normal ZIP/AppImage installation remains available with optional build enhancements. "
-            "In Developer Mode, a normal ZIP drop opens Developer Intake; hold Shift to bypass Intake and install normally, "
-            "or Ctrl+ZIP to retain Recovery only."
-        )
-        developer_layout.addWidget(self.developer_enabled)
-        self.developer_note = QLabel(
-            "Developer Mode adds optional AppImage building to the normal installation workflow. "
-            "Normal ZIP drops open Developer Intake; Shift+ZIP bypasses Intake for the normal guided installer, "
-            "and Ctrl+ZIP retains only the original source in Recovery. "
-            "Store Pythoine and ordinary document routing remain unchanged."
-        )
-        self.developer_note.setWordWrap(True)
-        developer_layout.addWidget(self.developer_note)
-        self.developer_configure = QPushButton("Configure Developer Intake…")
-        self.developer_configure.clicked.connect(self._configure_developer)
-        developer_layout.addWidget(self.developer_configure, 0, Qt.AlignmentFlag.AlignLeft)
-        self.developer_enabled.toggled.connect(self._sync_developer_controls)
-        general_layout.addWidget(developer_group)
-        self._sync_developer_controls(self.developer_enabled.isChecked())
         general_layout.addStretch(1)
         # Consolidated Runtime controls increase General's height; keep all
         # existing settings accessible at the dialog's established minimum size.
@@ -237,7 +208,7 @@ class GeneralPreferencesDialog(QDialog):
         self.tabs.addTab(general_scroll, "General")
 
         # 2. File Routing: retained unchanged in purpose and kept independent of
-        # Developer Intake.
+        # Developer Mode is retired.
         routing_page = QWidget()
         routing_outer = QVBoxLayout(routing_page)
         routing_note = QLabel(
@@ -283,10 +254,6 @@ class GeneralPreferencesDialog(QDialog):
             "Beespector" + ("" if "beespector" in available_ids else " (not installed)"),
             "beespector",
         )
-        self.inspector_fallback.addItem(
-            "Beespector Lite" + ("" if "beespector-lite" in available_ids else " (not installed)"),
-            "beespector-lite",
-        )
         fallback_value = str(config.get("inspector_fallback_preference") or INSPECTOR_FALLBACK_ASK)
         fallback_index = self.inspector_fallback.findData(fallback_value)
         self.inspector_fallback.setCurrentIndex(max(0, fallback_index))
@@ -329,12 +296,6 @@ class GeneralPreferencesDialog(QDialog):
         self.information_label = _diagnostic_canvas(information_page)
         information_layout.addWidget(self.information_label, 1)
         self.tabs.addTab(information_page, "Technical Details")
-        self.open_suite_development_button = QPushButton("Open Development Folder")
-        self.open_suite_development_button.setToolTip("Open Suite Pythoine's configured Developer Intake root.")
-        self.open_suite_development_button.clicked.connect(
-            lambda _checked=False: self.controller._open_development_root("suite-pythoine", APP_NAME)
-        )
-
         self._refresh_suite_management_views()
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
@@ -343,7 +304,6 @@ class GeneralPreferencesDialog(QDialog):
         footer = QHBoxLayout()
         footer.addWidget(self.routing_reset_button)
         footer.addWidget(self.uninstall_suite_button)
-        footer.addWidget(self.open_suite_development_button)
         footer.addStretch(1)
         footer.addWidget(buttons)
         layout.addLayout(footer)
@@ -354,9 +314,6 @@ class GeneralPreferencesDialog(QDialog):
         label = self.tabs.tabText(index) if 0 <= index < self.tabs.count() else ""
         self.routing_reset_button.setVisible(label == "File Routing")
         self.uninstall_suite_button.setVisible(label == "Hub Versions")
-        self.open_suite_development_button.setVisible(
-            label == "Technical Details" and bool(self.developer_config and self.developer_config.enabled)
-        )
 
     def _open_suite_uninstaller(self) -> None:
         # Do not silently apply unsaved preferences while starting a destructive flow.
@@ -486,21 +443,6 @@ class GeneralPreferencesDialog(QDialog):
         self.controller.remove_editor_version(editor, version_info)
         self._refresh_suite_management_views()
 
-    def _sync_developer_controls(self, enabled: bool) -> None:
-        self.developer_note.setVisible(bool(enabled))
-        self.developer_configure.setVisible(bool(enabled))
-
-    def _configure_developer(self) -> None:
-        if self.developer_config is None or self.developer_catalog is None:
-            return
-        dialog = DeveloperSettingsDialog(self, self.developer_config, self.developer_catalog)
-        if dialog.exec() != QDialog.DialogCode.Accepted:
-            return
-        try:
-            dialog.apply()
-        except (OSError, ValueError) as exc:
-            QMessageBox.critical(self, app_dialog_title("Developer Configuration Error"), str(exc))
-
     def _browse_editors_root(self) -> None:
         path = QFileDialog.getExistingDirectory(self, app_dialog_title("Choose Applications Folder"), self.editors_root.text())
         if path:
@@ -577,6 +519,3 @@ class GeneralPreferencesDialog(QDialog):
         self.config.set("dashboard_drop_bar_visible", self.show_drop_bar.isChecked())
         self.config.set("show_quick_tour_on_startup", self.show_quick_tour_on_startup.isChecked())
         self.config.save()
-        if self.developer_config is not None:
-            if not self.developer_config.set_enabled(self.developer_enabled.isChecked(), save=True):
-                raise OSError(f"Could not save Developer Intake mode to {self.developer_config.path}")

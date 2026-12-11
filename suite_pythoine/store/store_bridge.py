@@ -114,6 +114,8 @@ def trusted_catalogue_projection() -> dict:
     """
     components = []
     for profile in sorted(COMPONENT_PROFILES.values(), key=lambda item: item.name.casefold()):
+        if profile.component_id == "brunonlinespace":
+            continue  # Trusted installed-only tool; not an advertised Store application.
         components.append({
             "component_id": profile.component_id,
             "name": profile.name,

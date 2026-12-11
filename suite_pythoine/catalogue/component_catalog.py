@@ -8,6 +8,8 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Iterable
 
+from .component_policy import canonical_display_name, is_removed_component
+
 CATALOG_SCHEMA = 1
 ALLOWED_KINDS = frozenset({"hub", "editor", "reader", "extension"})
 TRUSTED_PUBLISHER_ID = "brunonlinespace"
@@ -16,28 +18,26 @@ BUNDLED_CATALOG_ICON_DIR = Path(__file__).resolve().parent.parent / "assets" / "
 USER_CATALOG_FILENAME = "components.json"
 
 _BUNDLED_CATALOG_ICONS = {
+    "suite-pythoine": "../suite-pythoine-256.png",
+    "brunonlinespace": "brunonlinespace.png",
     "portapad": "portapad.png",
-    "ricopad": "ricopad.png",
-    "kapitulindo": "kapitulindo.png",
+    "portadesk": "portadesk.png",
+    "qapytupad": "qapytupad.png",
     "sheepy-pad": "sheepy-pad.png",
-    "timblee-pad": "timblee-pad.svg",
-    "jsts-pad": "jsts-pad.svg",
-    "markopad": "markopad.png",
+    "timblee-pad": "timblee-pad.png",
+    "jsts-pad": "jsts-pad.png",
     "maqaronypad": "maqaronypad.png",
     "riqatonypad": "riqatonypad.png",
     "maqaronydesk": "maqaronydesk.png",
     "riqatonydesk": "riqatonydesk.png",
-    "rico-plus": "rico-plus.png",
-    "marko-plus": "marko-plus.png",
     "python-lair": "python-lair.png",
     "beespector": "beespector.png",
-    "beespector-lite": "beespector-lite.png",
     "nuxpad": "nuxpad.png",
-    "texypad": "texypad.png",
+    "texdillopad": "texdillopad.png",
     "linspectacles": "linspectacles.png",
-    "crawlindo": "crawlindo.png",
-    "youlindo": "youlindo.png",
-    "sbookypad": "sbookypad.png",
+    "qrawlina": "qrawlina.png",
+    "youlina": "youlina.png",
+    "sbooqydoo": "sbooqydoo.png",
     "gitten": "gitten.png",
     "store-pythoine": "store-pythoine.png",
 }
@@ -138,6 +138,12 @@ def load_catalog(path: Path | None = None) -> dict[str, ComponentProfile]:
     if not isinstance(raw_components, list):
         raise ValueError("Component catalogue does not contain a components list.")
     result: dict[str, ComponentProfile] = {}
+    replaced_ids: set[str] = set()
+    retired_replacements = {"texypad": "texdillopad", "crawlindo": "qrawlina",
+                            "youlindo": "youlina", "sbookypad": "sbooqydoo",
+                            "kapitulindo": "qapytupad"}
+    bundled_repositories = {row["id"]: row.get("repository")
+                            for row in _load_payload(BUNDLED_CATALOG_PATH)["components"]}
     for raw in raw_components:
         if not isinstance(raw, dict):
             raise ValueError("Invalid component entry in catalogue.")
@@ -147,13 +153,30 @@ def load_catalog(path: Path | None = None) -> dict[str, ComponentProfile]:
         publisher_id = str(raw.get("publisher_id") or "").strip()
         if not component_id or not name or kind not in ALLOWED_KINDS or publisher_id != TRUSTED_PUBLISHER_ID:
             raise ValueError(f"Invalid or untrusted component profile: {component_id or name or '<unknown>'}")
+        # Cached or independently refreshed catalogues cannot restore excluded
+        # identities. Retain their unrelated, otherwise valid profiles.
+        if is_removed_component(component_id) or is_removed_component(name):
+            for old, replacement in retired_replacements.items():
+                if old in (component_id, name.casefold()):
+                    replaced_ids.add(replacement)
+            continue
         if component_id in result:
             raise ValueError(f"Duplicate component ID in catalogue: {component_id}")
         extensions = tuple(dict.fromkeys(filter(None, (_normalize_extension(value) for value in raw.get("extensions", [])))))
         mime_types = tuple(dict.fromkeys(filter(None, (_normalize_mime(value) for value in raw.get("mime_types", [])))))
-        identity_hints = tuple(str(value).strip() for value in raw.get("identity_hints", []) if str(value).strip())
-        appimage_prefixes = tuple(str(value).strip() for value in raw.get("appimage_prefixes", []) if str(value).strip())
+        identity_hints = tuple(str(value).strip() for value in raw.get("identity_hints", []) if str(value).strip() and not is_removed_component(value))
+        appimage_prefixes = tuple(str(value).strip() for value in raw.get("appimage_prefixes", []) if str(value).strip() and not is_removed_component(value))
         repository = str(raw.get("repository") or "").strip() or None
+        # A stale higher-revision catalogue must not restore old repository
+        # destinations for the known, explicitly moved products.
+        if component_id in bundled_repositories and (
+            component_id == "texdillopad" or not repository
+            or repository.split("/", 1)[0] in {"brunonlinespace", "suite-pythoine"}
+            or (component_id == "suite-pythoine" and repository == "pythoine/suite-pythoine")
+            or (component_id == "store-pythoine" and repository == "pythoine/store-pythoine")
+        ):
+            repository = bundled_repositories[component_id]
+        name = canonical_display_name(component_id, name)
         lifecycle = raw.get("lifecycle", "current")
         if not isinstance(lifecycle, str) or lifecycle not in {"current", "legacy"}:
             raise ValueError(f"Invalid product lifecycle for component profile: {component_id}")
@@ -193,6 +216,13 @@ def load_catalog(path: Path | None = None) -> dict[str, ComponentProfile]:
             url_fallback=url_fallback,
             lifecycle=lifecycle,
         )
+    missing_replacements = replaced_ids - result.keys()
+    if missing_replacements:
+        # Preserve independent catalogue updates; restore only current bundled
+        # identities omitted by a higher-revision pre-rename catalogue.
+        bundled = load_catalog(BUNDLED_CATALOG_PATH)
+        for replacement in sorted(missing_replacements):
+            result[replacement] = bundled[replacement]
     if "suite-pythoine" not in result or result["suite-pythoine"].kind != "hub":
         raise ValueError("Component catalogue must define Suite Pythoine as the hub.")
     return result

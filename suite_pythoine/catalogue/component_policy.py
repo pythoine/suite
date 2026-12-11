@@ -1,11 +1,35 @@
 from __future__ import annotations
 
+import re
 from typing import Iterable, TypeVar
 
 T = TypeVar("T")
 
 
 _BACKEND_ONLY_COMPONENT_IDS = frozenset({"store-pythoine"})
+_REMOVED_COMPONENT_KEYS = frozenset({"markopad", "markoplus", "ricopad", "ricoplus", "texypad", "beespectorlite", "crawlindo", "youlindo", "sbookypad", "kapitulindo"})
+
+
+
+def canonical_display_name(component_id: str, name: str) -> str:
+    """The two explicit branding corrections also apply to installed metadata."""
+    if component_id == "nuxpad" and name.casefold() in {"nuxpad", "nuxpad 2"}:
+        return "Nuxpad"
+    if component_id == "portapad" and name.casefold() == "portapad":
+        return "PortaPad"
+    return name
+
+def is_removed_component(value: object) -> bool:
+    """Exclusion only: removed identities cannot become trusted aliases."""
+    key = re.sub(r"[^a-z0-9]+", "", str(value or "").casefold())
+    return key in _REMOVED_COMPONENT_KEYS
+
+
+def is_removed_artifact_name(value: object) -> bool:
+    """Recognise an excluded product's conventional versioned artifact name."""
+    key = re.sub(r"[^a-z0-9]+", "", str(value or "").casefold())
+    return any(key == old or (key.startswith(old) and key[len(old):len(old)+1].isdigit())
+               for old in _REMOVED_COMPONENT_KEYS)
 
 
 def component_id(component: object) -> str:

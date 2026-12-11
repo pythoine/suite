@@ -98,6 +98,7 @@ class AppearanceThemeGuard(QObject):
             # Repaint existing surfaces; do not rewrite preferences, status,
             # selected actions, window structure or managed app inventory.
             window.dashboard.refresh_theme()
+            window._refresh_sidebar_status()
             for widget in (window.dev_status_badge, window.dev_sidebar_badge):
                 style = widget.style()
                 style.unpolish(widget)

@@ -16,7 +16,7 @@ Suite Pythoine is the management and file-opening Hub for separately usable appl
 
 Hub Details (Ctrl+S) describes Suite itself. Installed Applications (Ctrl+I) shows discovered managed runtime installations; Hub Preferences (Ctrl+/) controls Hub behaviour. Removing Hub does not have to remove its applications.'''),
     ('Your Dashboard', '''
-The Dashboard provides the application catalogue, entry points and search. Open the sidebar with F9, return to Dashboard with Ctrl+W, and refresh discovery with F5. Choose List or Grid from Dashboard Settings. Icons and the Drop Bar have independent visibility options.
+The Dashboard provides the application catalogue, entry points and search. File → Launch… (F5) opens the application chooser on the Dashboard and launches the displayed application on an installed App Page or Version History page. Open the sidebar with F9, return to Dashboard with Ctrl+W, and refresh discovery with Shift+F5. Choose List or Grid from Dashboard Settings. Icons and the Drop Bar have independent visibility options.
 
 Ctrl+F focuses the search belonging to your current page; Esc clears that page's search without changing your selected application. The Drop Bar supplies a convenient place to open supported files or supported URL payloads.'''),
     ('Installed Applications', '''
@@ -31,10 +31,10 @@ Use the version card to Launch Portable/AppImage explicitly, Make Active when ap
 Portable means an installed source tree launched with Python; AppImage is a bundled Linux executable. Both runtimes can coexist for the same exact application version under one managed Applications root. A runtime preference selects how normal launch requests are handled.
 
 An explicitly chosen runtime is strict: if it is unavailable, Suite does not silently substitute another. Repair Desktop Integration uses the saved runtime preference and validates the selected target rather than treating a filename alone as proof. If discovery has no active selection, Repair asks you to establish the version/runtime explicitly instead of guessing.'''),
-    ('Installing and Building', '''
+    ('Installing Applications', '''
 Install Application accepts a supported source ZIP or a direct AppImage. Validated ZIP installations retain the exact original source archive in Recovery. Installations may coexist alongside older versions and need not automatically become active.
 
-For installed Portable versions, Build/Rebuild AppImage is available on the version card where the source permits it. Developer Mode (F12) adds development-specific tools; it does not change ordinary routing. Get More Applications opens the separate application discovery path.'''),
+AppImage creation is handled outside Suite. F12 launches the installed brunonlinespace Developer Tool when available. Get More Applications opens the separate application discovery path.'''),
     ('Desktop Integration', '''
 A managed desktop entry makes a particular application/version/runtime accessible from the Linux application menu. Make Active changes the chosen target; Repair Desktop Integration checks the exact launcher and restores it against the selected runtime when you ask.
 
@@ -58,7 +58,7 @@ All modes have a review listing exact paths. Optional Hub-preferences removal an
     ('Shortcuts and Useful Features', '''
 F1: Documentation · Shift+F1: Quick Tour · Ctrl+Shift+/: Keyboard Shortcuts.
 Ctrl+S: Hub Details · Ctrl+/: Hub Preferences · Ctrl+I: Installed Applications.
-Ctrl+W: Dashboard · Ctrl+F: search on current page · Esc: clear contextual search · F5: Refresh Applications · F9: Sidebar · F12: Developer Mode.
+Ctrl+W: Dashboard · F5: Launch · Ctrl+F: search on current page · Esc: clear contextual search · Shift+F5: Refresh Applications · F9: Sidebar · F12: Developer Tool.
 
 Use Keyboard Shortcuts in Help to search the full live list. Tick “Don’t show this tutorial on startup again” below if you prefer to open it only when needed. You can reverse that choice in Hub Preferences → General.'''),
 )

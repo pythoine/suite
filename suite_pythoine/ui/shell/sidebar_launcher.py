@@ -34,9 +34,9 @@ class SidebarLauncher(QDialog):
         self._icons: dict[str, QIcon] = {}
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(14, 14, 14, 14)
-        layout.setSpacing(9)
-        title = QLabel("Applications")
+        layout.setContentsMargins(18, 18, 18, 16)
+        layout.setSpacing(11)
+        title = QLabel("Application launcher")
         font = title.font()
         font.setBold(True)
         font.setPointSize(max(font.pointSize() + 2, 11))
@@ -52,7 +52,7 @@ class SidebarLauncher(QDialog):
 
         self.entries = QListWidget(self)
         self.entries.setIconSize(QSize(26, 26))
-        self.entries.setSpacing(1)
+        self.entries.setSpacing(3)
         self.entries.currentItemChanged.connect(lambda *_: self._sync_buttons())
         self.entries.itemDoubleClicked.connect(self._launch_item)
         self.entries.installEventFilter(self)

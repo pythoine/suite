@@ -9,7 +9,7 @@ from ...registry import EditorEntry
 
 
 class PruneScopePage(QWizardPage):
-    """Developer-only additive Prune scopes with per-scope Recovery retention."""
+    """Additive Prune scopes with per-scope Recovery retention."""
 
     def __init__(
         self,
@@ -22,10 +22,10 @@ class PruneScopePage(QWizardPage):
         super().__init__()
         self.editor = editor
         self.setTitle("Prune")
-        self.setSubTitle("Choose one or both Developer Mode prune scopes. Recovery is removed by default unless you explicitly keep it.")
+        self.setSubTitle("Choose one or both prune scopes. Recovery is removed by default unless you explicitly keep it.")
         layout = QVBoxLayout(self)
         layout.addWidget(operation_branding_header(
-            editor.name, "Developer Mode · Prune",
+            editor.name, "Prune",
             description="Prune is a reviewed shortcut over Suite Pythoine's existing managed-asset removal engine.",
             icon_path=icon_path,
         ))

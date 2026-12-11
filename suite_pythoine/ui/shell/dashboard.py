@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PyQt6.QtCore import QRect, QRectF, QSize, Qt, QUrl, pyqtSignal
-from PyQt6.QtGui import QIcon, QPainter, QPalette, QPen
+from PyQt6.QtGui import QColor, QIcon, QPainter, QPalette, QPen
 from PyQt6.QtWidgets import (
     QComboBox,
     QFrame,
@@ -112,27 +112,93 @@ class FlowContainer(QWidget):
         self.setMinimumHeight(self.heightForWidth(event.size().width()))
 
 
-class PalettePanel(QFrame):
-    """Rounded, palette-driven panel that does not style its descendants.
+def _mix_colors(first: QColor, second: QColor, factor: float) -> QColor:
+    """Blend native palette roles; no hard-coded widget theme or QSS propagation."""
+    factor = max(0.0, min(1.0, factor))
+    return QColor(
+        round(first.red() * (1.0 - factor) + second.red() * factor),
+        round(first.green() * (1.0 - factor) + second.green() * factor),
+        round(first.blue() * (1.0 - factor) + second.blue() * factor),
+    )
 
-    A QFrame stylesheet is inherited during Qt's stylesheet polish pass. On
-    Plasma that let Dashboard children retain Dark foregrounds/buttons after
-    switching to Light. Paint only this frame; QLabel and QPushButton must be
-    painted by the current application palette and native widget style.
+
+class PalettePanel(QFrame):
+    """Atlas surface, painted from the live Qt palette without child stylesheets.
+
+    Surfaces are intentionally visual-only: the children remain native widgets,
+    and existing buttons, drag/drop and document actions own their behaviour.
     """
 
-    def __init__(self, parent=None) -> None:
+    def __init__(self, parent=None, *, variant: str = "card") -> None:
         super().__init__(parent)
         self.setFrameShape(QFrame.Shape.NoFrame)
+        self.atlas_variant = variant
+        self._atlas_hover = False
+
+    def set_atlas_variant(self, variant: str) -> None:
+        self.atlas_variant = variant
+        self.update()
+
+    def enterEvent(self, event) -> None:
+        if self.atlas_variant == "card":
+            self._atlas_hover = True
+            self.update()
+        super().enterEvent(event)
+
+    def leaveEvent(self, event) -> None:
+        if self._atlas_hover:
+            self._atlas_hover = False
+            self.update()
+        super().leaveEvent(event)
 
     def paintEvent(self, event) -> None:
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        colors = self.palette()
-        painter.setBrush(colors.color(QPalette.ColorRole.Button))
-        painter.setPen(QPen(colors.color(QPalette.ColorRole.Mid), 1.0))
-        painter.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 6.0, 6.0)
-        painter.end()
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        palette = self.palette()
+        window = palette.color(QPalette.ColorRole.Window)
+        base = palette.color(QPalette.ColorRole.Base)
+        button = palette.color(QPalette.ColorRole.Button)
+        line = palette.color(QPalette.ColorRole.Mid)
+        accent = palette.color(QPalette.ColorRole.Highlight)
+        variant = self.atlas_variant
+        dark = window.lightnessF() < 0.46
+        if variant == "hero":
+            background = _mix_colors(window, base, 0.66 if dark else 0.81)
+            background = _mix_colors(background, accent, 0.065 if dark else 0.035)
+            border = _mix_colors(line, accent, 0.30 if dark else 0.19)
+        elif variant == "sidebar":
+            background = _mix_colors(window, base, 0.12 if dark else 0.18)
+            border = _mix_colors(window, line, 0.35)
+        elif variant == "metric":
+            background = _mix_colors(window, base, 0.48 if dark else 0.76)
+            border = _mix_colors(window, line, 0.50)
+        elif variant == "drop":
+            background = _mix_colors(button, base, 0.49)
+            border = _mix_colors(line, accent, 0.29)
+        else:
+            background = _mix_colors(button, base, 0.50 if dark else 0.67)
+            border = _mix_colors(line, accent, 0.40) if self._atlas_hover else _mix_colors(window, line, 0.45)
+            if self.hasFocus():
+                border = accent
+        p.setBrush(background)
+        if variant == "sidebar":
+            p.setPen(QPen(border, 1.0))
+            p.drawRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5))
+        else:
+            p.setPen(QPen(border, 2.0 if variant == "card" and self.hasFocus() else 1.0))
+            p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5),
+                              12.0 if variant in ("hero", "card") else 9.0,
+                              12.0 if variant in ("hero", "card") else 9.0)
+        if variant in ("hero", "card"):
+            # Two-pixel accent detail; icon art and native button painting remain dominant.
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(accent)
+            if variant == "hero":
+                p.drawRoundedRect(QRectF(18, 0, max(36, self.width() * 0.13), 3), 1.5, 1.5)
+            else:
+                p.setOpacity(0.72 if self._atlas_hover else 0.43)
+                p.drawRoundedRect(QRectF(0, 20, 3, max(4, self.height() - 40)), 1.5, 1.5)
+        p.end()
 
 
 class DropBar(PalettePanel):
@@ -140,11 +206,13 @@ class DropBar(PalettePanel):
     url_choice_selected = pyqtSignal(str, str)
 
     def __init__(self, parent=None) -> None:
-        super().__init__(parent)
+        super().__init__(parent, variant="drop")
         self.setAcceptDrops(True)
         row = QHBoxLayout(self)
         row.setContentsMargins(10, 7, 10, 7)
-        self.label = QLabel("Drop file / URL here   •   Ctrl+Shift+B → Beespector   •   Ctrl+Shift+Y → Youlindo   •   Ctrl+Shift+C → Crawlindo")
+        self.label = QLabel("Drop a file, URL or application ZIP/AppImage here")
+        self.label.setToolTip("Route supported files or install recognised application archives.\n"
+                              "Ctrl+Shift+B: Beespector · Ctrl+Shift+Y: Youlina · Ctrl+Shift+C: Qrawlina")
         self.label.setWordWrap(True)
         row.addWidget(self.label, 1)
         self.choice_host = QWidget(self)
@@ -224,33 +292,39 @@ class EditorCard(PalettePanel):
     details_requested = pyqtSignal(object)
 
     def __init__(self, editor: EditorEntry, *, grid: bool, show_icon: bool = True, parent=None) -> None:
-        super().__init__(parent)
+        super().__init__(parent, variant="card")
         self.editor = editor
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         if grid:
-            self.setFixedSize(310, 190)
+            self.setFixedSize(310, 214)
         else:
-            self.setMinimumHeight(142)
+            self.setMinimumHeight(157)
 
         root = QVBoxLayout(self)
-        root.setContentsMargins(14, 12, 14, 12)
-        root.setSpacing(7)
+        root.setContentsMargins(18, 15, 16, 14)
+        root.setSpacing(8)
 
         header = QHBoxLayout()
         if show_icon and editor.icon and editor.icon.is_file():
             icon_label = QLabel()
-            icon_label.setPixmap(QIcon(str(editor.icon)).pixmap(34, 34))
+            icon_label.setPixmap(QIcon(str(editor.icon)).pixmap(40, 40))
             header.addWidget(icon_label)
         title = QLabel(editor.name)
         title.setTextFormat(Qt.TextFormat.PlainText)
         font = title.font()
         font.setBold(True)
+        font.setPointSize(max(11, font.pointSize() + 2))
         title.setFont(font)
+        title.setWordWrap(True)
         header.addWidget(title, 1)
         role_text = {"editor": "Editor", "reader": "Reader", "extension": "Extension"}.get(component_kind(editor), component_kind(editor).title())
         profile = profile_for_id(editor.editor_id)
         if profile is not None and profile.lifecycle == "legacy":
             role_text += " · Legacy"
         role = QLabel(role_text)
+        role_font = role.font()
+        role_font.setPointSize(max(8, role_font.pointSize() - 1))
+        role.setFont(role_font)
         header.addWidget(role)
         root.addLayout(header)
 
@@ -293,6 +367,39 @@ class EditorCard(PalettePanel):
             buttons.addWidget(button)
         root.addLayout(buttons)
 
+    def focusInEvent(self, event) -> None:
+        super().focusInEvent(event)
+        self.update()
+
+    def focusOutEvent(self, event) -> None:
+        super().focusOutEvent(event)
+        self.update()
+
+    def mousePressEvent(self, event) -> None:
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.setFocus(Qt.FocusReason.MouseFocusReason)
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def mouseDoubleClickEvent(self, event) -> None:
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.setFocus(Qt.FocusReason.MouseFocusReason)
+            event.accept()
+            self.details_requested.emit(self.editor)
+            return
+        super().mouseDoubleClickEvent(event)
+
+    def keyPressEvent(self, event) -> None:
+        if (self.hasFocus() and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
+                and event.modifiers() in (Qt.KeyboardModifier.NoModifier,
+                                          Qt.KeyboardModifier.KeypadModifier)):
+            event.accept()
+            if not event.isAutoRepeat():
+                self.details_requested.emit(self.editor)
+            return
+        super().keyPressEvent(event)
+
 
 class EditorDashboard(QWidget):
     """Dashboard for installed Editors, Readers and Extensions.
@@ -307,7 +414,6 @@ class EditorDashboard(QWidget):
     details_requested = pyqtSignal(object)
     refresh_requested = pyqtSignal()
     launch_prompt_requested = pyqtSignal()
-    new_file_requested = pyqtSignal()
     open_file_requested = pyqtSignal()
     install_editor_requested = pyqtSignal()
     installed_applications_requested = pyqtSignal()
@@ -329,31 +435,42 @@ class EditorDashboard(QWidget):
         self._show_icons = True
 
         root = QVBoxLayout(self)
-        root.setContentsMargins(28, 28, 28, 28)
-        root.setSpacing(12)
+        root.setContentsMargins(24, 22, 24, 22)
+        root.setSpacing(16)
 
-        heading = QHBoxLayout()
+        hero = PalettePanel(self, variant="hero")
+        hero_row = QHBoxLayout(hero)
+        hero_row.setContentsMargins(24, 22, 24, 21)
+        hero_row.setSpacing(17)
         if app_icon and app_icon.is_file():
-            icon = QLabel()
-            icon.setPixmap(QIcon(str(app_icon)).pixmap(56, 56))
-            heading.addWidget(icon)
-        title = QLabel(app_name)
-        font = title.font()
-        font.setPointSize(max(font.pointSize() + 8, 18))
-        font.setBold(True)
-        title.setFont(font)
-        heading.addWidget(title)
-        heading.addStretch(1)
-        root.addLayout(heading)
-
-        intro = QLabel(
-            "A simple hub for brunonlinespace applications. Editors and Readers handle supported files; Extensions offer standalone tools. "
-            "Suite Pythoine manages these applications without embedding their functionality."
-        )
-        intro.setWordWrap(True)
-        root.addWidget(intro)
+            emblem = QLabel(hero)
+            emblem.setPixmap(QIcon(str(app_icon)).pixmap(62, 62))
+            hero_row.addWidget(emblem, 0, Qt.AlignmentFlag.AlignTop)
+        hero_copy = QVBoxLayout()
+        hero_copy.setSpacing(4)
+        eyebrow = QLabel("APPLICATION WORKSPACE", hero)
+        eyebrow_font = eyebrow.font()
+        eyebrow_font.setBold(True)
+        eyebrow_font.setPointSize(max(8, eyebrow_font.pointSize() - 2))
+        eyebrow.setFont(eyebrow_font)
+        hero_copy.addWidget(eyebrow)
+        title = QLabel(app_name, hero)
+        title_font = title.font()
+        title_font.setPointSize(max(20, title_font.pointSize() + 10))
+        title_font.setBold(True)
+        title.setFont(title_font)
+        hero_copy.addWidget(title)
+        subtitle = QLabel(
+            "Discover, launch and manage your applications from one place."
+            " Each installed tool stays independent and ready to use.", hero)
+        subtitle.setWordWrap(True)
+        hero_copy.addWidget(subtitle)
+        hero_row.addLayout(hero_copy, 1)
+        root.addWidget(hero)
+        self.atlas_hero = hero
 
         self.summary = QLabel()
+        self.summary.setWordWrap(True)
         root.addWidget(self.summary)
 
         self.drop_bar = DropBar(self)
@@ -362,15 +479,18 @@ class EditorDashboard(QWidget):
         root.addWidget(self.drop_bar)
 
         controls = QHBoxLayout()
+        controls.setSpacing(9)
         self.search = QLineEdit()
         self.search.setPlaceholderText("Search applications or formats…")
         self.search.setClearButtonEnabled(True)
+        self.search.setMinimumHeight(35)
         controls.addWidget(self.search, 1)
 
         self.sort = QComboBox()
         self.sort.addItem("Title (A–Z)", "title_az")
         self.sort.addItem("Title (Z–A)", "title_za")
         self.sort.addItem("Recently Changed", "modified")
+        self.sort.setMinimumHeight(35)
         controls.addWidget(self.sort)
 
         self.view_toggle = QPushButton("Grid View")
@@ -389,13 +509,9 @@ class EditorDashboard(QWidget):
         actions = QHBoxLayout()
         actions.addStretch(1)
         self.launch_button = QPushButton("Launch…")
-        self.launch_button.setToolTip("Open the floating applications launcher")
+        self.launch_button.setToolTip("Choose an installed application to launch")
         self.launch_button.clicked.connect(self.launch_prompt_requested.emit)
-        self.launch_button.hide()  # Dock Left/Right is the default presentation.
         actions.addWidget(self.launch_button)
-        new_file = QPushButton("New File…")
-        new_file.clicked.connect(self.new_file_requested.emit)
-        actions.addWidget(new_file)
         open_file = QPushButton("Open File…")
         open_file.clicked.connect(self.open_file_requested.emit)
         actions.addWidget(open_file)
@@ -427,7 +543,7 @@ class EditorDashboard(QWidget):
         QApplication.setPalette propagates native widget colours to the labels
         and buttons. Panels must never re-polish descendants via stylesheets.
         """
-        for widget in (self.drop_bar, *self.findChildren(EditorCard)):
+        for widget in (self.atlas_hero, self.drop_bar, *self.findChildren(AtlasMetric), *self.findChildren(EditorCard)):
             widget.update()
 
     def set_components(self, components: list[EditorEntry]) -> None:
@@ -474,10 +590,6 @@ class EditorDashboard(QWidget):
 
     def set_drop_bar_visible(self, visible: bool) -> None:
         self.drop_bar.setVisible(bool(visible))
-
-    def set_launcher_button_visible(self, visible: bool) -> None:
-        """Show Dashboard Launch only when sidebar is floating."""
-        self.launch_button.setVisible(bool(visible))
 
     def show_url_choices(self, url: str, choices: list[tuple[str, str]]) -> None:
         self.drop_bar.show_url_choices(url, choices)
@@ -547,7 +659,7 @@ class EditorDashboard(QWidget):
                 card = EditorCard(component, grid=True, show_icon=self._show_icons, parent=flow_host)
                 self._wire_card(card)
                 flow_host.flow.addWidget(card)
-            flow_host.setMinimumHeight(190)
+            flow_host.setMinimumHeight(214)
             layout.addWidget(flow_host)
             layout.addSpacing(6)
         layout.addStretch(1)
