@@ -8,6 +8,7 @@ import struct
 
 from .installer import InstallError
 from .catalogue.component_catalog import COMPONENT_PROFILES
+from .catalogue.component_policy import canonical_display_name, is_removed_component, is_removed_artifact_name
 from .storage_layout import normalized_architecture
 from .versioning import read_appimage_metadata
 
@@ -135,6 +136,9 @@ def inspect_appimage(path: Path) -> AppImageInspection:
     if isinstance(extensions_value, (list, tuple)):
         extensions = tuple(str(value).strip() for value in extensions_value if str(value).strip())
 
+    if (is_removed_component(editor_id) or is_removed_component(name)
+            or is_removed_artifact_name(stem)):
+        raise InstallError("Suite Pythoine does not recognize this as a trusted application.")
     profile = COMPONENT_PROFILES.get(editor_id) if editor_id else None
     if editor_id and profile is None:
         raise InstallError(f"Suite Pythoine does not recognize application identity {editor_id!r}.")
@@ -144,7 +148,7 @@ def inspect_appimage(path: Path) -> AppImageInspection:
         if known is None:
             raise InstallError(
                 "Suite Pythoine could not identify this AppImage from a trusted Suite sidecar or a known Pad-family filename. "
-                "Use an AppImage named with the application, version and architecture, for example Ricopad-0.3.3-x86_64.AppImage."
+                "Use an AppImage named with the application, version and architecture, for example Texdillo-Pad-0.0.5-x86_64.AppImage."
             )
         known_id, known_kind, known_name, known_publisher, known_version, known_extensions, known_description = known
         editor_id = editor_id or known_id
@@ -176,7 +180,7 @@ def inspect_appimage(path: Path) -> AppImageInspection:
         editor_id=editor_id,
         component_kind=component_kind,
         publisher_id=publisher or "brunonlinespace",
-        name=name,
+        name=canonical_display_name(editor_id, name),
         version=version,
         architecture=architecture,
         description=description,

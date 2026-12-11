@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "publisher_id": "brunonlinespace",
-  "catalog_revision": 14,
+  "catalog_revision": 19,
   "components": [
     {
       "id": "suite-pythoine",
@@ -45,7 +45,7 @@
       "appimage_prefixes": [
         "Suite-Pythoine"
       ],
-      "repository": "suite-pythoine/suite-pythoine",
+      "repository": "pythoine/suite",
       "mime_types": [
         "text/plain",
         "text/x-log",
@@ -94,7 +94,7 @@
         "MaqaronyPad",
         "maqaronypad"
       ],
-      "repository": "brunonlinespace/maqaronypad",
+      "repository": "pythoine/maqaronypad",
       "capabilities": {
         "routing": true,
         "open": true,
@@ -107,39 +107,8 @@
       ]
     },
     {
-      "id": "markopad",
-      "name": "Markopad",
-      "kind": "editor",
-      "publisher_id": "brunonlinespace",
-      "description": "A focused, source-faithful Markdown editor.",
-      "extensions": [
-        ".md",
-        ".markdown",
-        ".mdown",
-        ".mkd"
-      ],
-      "identity_hints": [
-        "markopad",
-        "Markopad"
-      ],
-      "appimage_prefixes": [
-        "Markopad"
-      ],
-      "repository": "brunonlinespace/markopad",
-      "mime_types": [
-        "text/markdown"
-      ],
-      "capabilities": {
-        "routing": true,
-        "open": true,
-        "create": true
-      },
-      "config_subdir": "markopad",
-      "lifecycle": "legacy"
-    },
-    {
       "id": "nuxpad",
-      "name": "Nuxpad 2",
+      "name": "Nuxpad",
       "kind": "editor",
       "publisher_id": "brunonlinespace",
       "description": "A lightweight general-purpose text editor.",
@@ -160,7 +129,7 @@
         "Nuxpad-2",
         "Nuxpad"
       ],
-      "repository": "brunonlinespace/nuxpad",
+      "repository": "pythoine/nuxpad",
       "mime_types": [
         "text/plain",
         "text/x-log"
@@ -189,7 +158,7 @@
         "RiqatonyPad",
         "riqatonypad"
       ],
-      "repository": "brunonlinespace/riqatonypad",
+      "repository": "pythoine/riqatonypad",
       "capabilities": {
         "routing": true,
         "open": true,
@@ -203,38 +172,9 @@
       ]
     },
     {
-      "id": "ricopad",
-      "name": "Ricopad",
-      "kind": "editor",
-      "publisher_id": "brunonlinespace",
-      "description": "A lightweight Rich Text Format (RTF) editor.",
-      "extensions": [
-        ".rtf"
-      ],
-      "identity_hints": [
-        "ricopad",
-        "Ricopad"
-      ],
-      "appimage_prefixes": [
-        "Ricopad"
-      ],
-      "repository": "brunonlinespace/ricopad",
-      "mime_types": [
-        "text/rtf",
-        "application/rtf"
-      ],
-      "capabilities": {
-        "routing": true,
-        "open": true,
-        "create": true
-      },
-      "config_subdir": "ricopad",
-      "lifecycle": "legacy"
-    },
-    {
-      "id": "texypad",
-      "name": "Texypad",
-      "repository": "brunonlinespace/texypad",
+      "id": "texdillopad",
+      "name": "Texdillo Pad",
+      "repository": "pythoine/texdillo-pad",
       "kind": "editor",
       "publisher_id": "brunonlinespace",
       "description": "A focused LaTeX and BibTeX editor.",
@@ -243,11 +183,13 @@
         ".bib"
       ],
       "identity_hints": [
-        "texypad",
-        "Texypad"
+        "texdillopad",
+        "texdillo-pad",
+        "Texdillo Pad"
       ],
       "appimage_prefixes": [
-        "Texypad"
+        "Texdillo-Pad",
+        "TexdilloPad"
       ],
       "mime_types": [
         "text/x-tex",
@@ -258,7 +200,7 @@
         "open": true,
         "create": true
       },
-      "config_subdir": "texypad"
+      "config_subdir": "texdillopad"
     },
     {
       "id": "sheepy-pad",
@@ -281,7 +223,7 @@
         "SheepyPad",
         "Sheepy"
       ],
-      "repository": "brunonlinespace/sheepy-pad",
+      "repository": "pythoine/sheepy-pad",
       "mime_types": [
         "text/x-python",
         "text/x-python3",
@@ -316,7 +258,7 @@
         "TimbleePad",
         "Timblee"
       ],
-      "repository": "brunonlinespace/timblee-pad",
+      "repository": "pythoine/timblee-pad",
       "mime_types": [
         "text/html",
         "application/xhtml+xml",
@@ -357,7 +299,7 @@
         "JSTSPad",
         "JSTS"
       ],
-      "repository": "brunonlinespace/jsts-pad",
+      "repository": "pythoine/jsts-pad",
       "mime_types": [
         "application/javascript",
         "text/javascript",
@@ -372,9 +314,9 @@
       "config_subdir": "jsts-pad"
     },
     {
-      "id": "kapitulindo",
-      "name": "Kapitulindo",
-      "repository": "brunonlinespace/kapitulindo",
+      "id": "qapytupad",
+      "name": "QapytuPad",
+      "repository": "pythoine/qapytupad",
       "kind": "reader",
       "publisher_id": "brunonlinespace",
       "description": "A lightweight EPUB reader.",
@@ -382,11 +324,11 @@
         ".epub"
       ],
       "identity_hints": [
-        "kapitulindo",
-        "Kapitulindo"
+        "qapytupad",
+        "QapytuPad"
       ],
       "appimage_prefixes": [
-        "Kapitulindo"
+        "QapytuPad"
       ],
       "mime_types": [
         "application/epub+zip"
@@ -396,11 +338,11 @@
         "open": true,
         "create": false
       },
-      "config_subdir": "kapitulindo"
+      "config_subdir": "qapytupad"
     },
     {
       "id": "portapad",
-      "name": "Portapad",
+      "name": "PortaPad",
       "kind": "reader",
       "publisher_id": "brunonlinespace",
       "description": "A lightweight PDF reader.",
@@ -414,7 +356,7 @@
       "appimage_prefixes": [
         "Portapad"
       ],
-      "repository": "brunonlinespace/portapad",
+      "repository": "pythoine/portapad",
       "mime_types": [
         "application/pdf"
       ],
@@ -424,31 +366,6 @@
         "create": false
       },
       "config_subdir": "portapad"
-    },
-    {
-      "id": "beespector-lite",
-      "name": "Beespector Lite",
-      "repository": "brunonlinespace/beespector-lite",
-      "kind": "reader",
-      "publisher_id": "brunonlinespace",
-      "description": "Lightweight edition of the Beespector file-inspection utility.",
-      "extensions": [],
-      "identity_hints": [
-        "beespector-lite",
-        "beespector lite",
-        "beespectorlite",
-        "Beespector Lite"
-      ],
-      "appimage_prefixes": [
-        "Beespector-Lite",
-        "BeespectorLite"
-      ],
-      "capabilities": {
-        "routing": false,
-        "open": true,
-        "create": false
-      },
-      "config_subdir": "beespector-lite"
     },
     {
       "id": "beespector",
@@ -464,7 +381,7 @@
       "appimage_prefixes": [
         "Beespector"
       ],
-      "repository": "brunonlinespace/beespector",
+      "repository": "pythoine/beespector",
       "capabilities": {
         "routing": false,
         "open": true,
@@ -520,7 +437,7 @@
         "MaqaronyDesk",
         "maqaronydesk"
       ],
-      "repository": "brunonlinespace/maqaronydesk",
+      "repository": "pythoine/maqaronydesk",
       "capabilities": {
         "routing": false,
         "open": false,
@@ -528,33 +445,6 @@
       },
       "config_subdir": "maqaronydesk",
       "lifecycle": "current"
-    },
-    {
-      "id": "marko-plus",
-      "name": "Marko Plus",
-      "kind": "extension",
-      "publisher_id": "brunonlinespace",
-      "description": "Managed-workspace Markdown application in the Plus family.",
-      "extensions": [],
-      "identity_hints": [
-        "marko-plus",
-        "marko plus",
-        "marko_plus",
-        "Marko Plus"
-      ],
-      "appimage_prefixes": [
-        "Marko-Plus",
-        "MarkoPlus",
-        "Marko Plus"
-      ],
-      "repository": "brunonlinespace/marko-plus",
-      "capabilities": {
-        "routing": false,
-        "open": false,
-        "create": false
-      },
-      "config_subdir": "marko-plus",
-      "lifecycle": "legacy"
     },
     {
       "id": "riqatonydesk",
@@ -571,7 +461,7 @@
         "RiqatonyDesk",
         "riqatonydesk"
       ],
-      "repository": "brunonlinespace/riqatonydesk",
+      "repository": "pythoine/riqatonydesk",
       "capabilities": {
         "routing": false,
         "open": false,
@@ -581,53 +471,48 @@
       "lifecycle": "current"
     },
     {
-      "id": "rico-plus",
-      "name": "Rico Plus",
+      "id": "portadesk",
+      "name": "PortaDesk",
       "kind": "extension",
       "publisher_id": "brunonlinespace",
-      "description": "Managed-workspace rich-text application in the Plus family.",
+      "description": "Read-only PDF reader and managed local PDF library.",
       "extensions": [],
       "identity_hints": [
-        "rico-plus",
-        "rico plus",
-        "rico_plus",
-        "Rico Plus"
+        "portadesk",
+        "PortaDesk"
       ],
       "appimage_prefixes": [
-        "Rico-Plus",
-        "RicoPlus",
-        "Rico Plus"
+        "PortaDesk"
       ],
-      "repository": "brunonlinespace/rico-plus",
+      "repository": "pythoine/portadesk",
       "capabilities": {
         "routing": false,
         "open": false,
         "create": false
       },
-      "config_subdir": "rico-plus",
-      "lifecycle": "legacy"
+      "config_subdir": "portadesk2"
     },
     {
-      "id": "crawlindo",
-      "name": "Crawlindo",
-      "repository": "brunonlinespace/crawlindo",
+      "id": "qrawlina",
+      "name": "Qrawlina",
+      "repository": "pythoine/qrawlina",
       "kind": "extension",
       "publisher_id": "brunonlinespace",
       "description": "Website crawler and download utility.",
       "extensions": [],
       "identity_hints": [
-        "crawlindo",
-        "Crawlindo"
+        "qrawlina",
+        "Qrawlina"
       ],
       "appimage_prefixes": [
-        "Crawlindo"
+        "Qrawlina"
       ],
       "capabilities": {
         "routing": false,
         "open": false,
         "create": false
       },
-      "config_subdir": "crawlindo",
+      "config_subdir": "qrawlina",
       "url_capabilities": {
         "schemes": [
           "http",
@@ -638,26 +523,26 @@
       }
     },
     {
-      "id": "youlindo",
-      "name": "Youlindo",
-      "repository": "brunonlinespace/youlindo",
+      "id": "youlina",
+      "name": "Youlina",
+      "repository": "pythoine/youlina",
       "kind": "extension",
       "publisher_id": "brunonlinespace",
       "description": "Standalone video downloader.",
       "extensions": [],
       "identity_hints": [
-        "youlindo",
-        "Youlindo"
+        "youlina",
+        "Youlina"
       ],
       "appimage_prefixes": [
-        "Youlindo"
+        "Youlina"
       ],
       "capabilities": {
         "routing": false,
         "open": false,
         "create": false
       },
-      "config_subdir": "youlindo",
+      "config_subdir": "youlina",
       "url_capabilities": {
         "schemes": [
           "http",
@@ -673,31 +558,31 @@
       }
     },
     {
-      "id": "sbookypad",
-      "name": "Sbookypad",
-      "repository": "brunonlinespace/sbookypad",
+      "id": "sbooqydoo",
+      "name": "Sbooqydoo",
+      "repository": "pythoine/sbooqydoo",
       "kind": "extension",
       "publisher_id": "brunonlinespace",
       "description": "Bookmark analysis and cleanup utility.",
       "extensions": [],
       "identity_hints": [
-        "sbookypad",
-        "Sbookypad"
+        "sbooqydoo",
+        "Sbooqydoo"
       ],
       "appimage_prefixes": [
-        "Sbookypad"
+        "Sbooqydoo"
       ],
       "capabilities": {
         "routing": false,
         "open": false,
         "create": false
       },
-      "config_subdir": "sbookypad"
+      "config_subdir": "sbooqydoo"
     },
     {
       "id": "gitten",
       "name": "gitten",
-      "repository": "brunonlinespace/gitten",
+      "repository": "pythoine/gitten",
       "kind": "extension",
       "publisher_id": "brunonlinespace",
       "description": "Git repository utility for the Pad family, now canonically identified as lowercase gitten.",
@@ -725,7 +610,7 @@
     {
       "id": "python-lair",
       "name": "Python Lair",
-      "repository": "brunonlinespace/python-lair",
+      "repository": "pythoine/python-lair",
       "kind": "extension",
       "publisher_id": "brunonlinespace",
       "description": "Python application and project utility.",
@@ -763,13 +648,34 @@
         "Store-Pythoine",
         "StorePythoine"
       ],
-      "repository": "brunonlinespace/store-pythoine",
+      "repository": "pythoine/store",
       "capabilities": {
         "routing": false,
         "open": false,
         "create": false
       },
       "config_subdir": "store-pythoine"
+    },
+    {
+      "id": "brunonlinespace",
+      "name": "brunonlinespace",
+      "kind": "extension",
+      "publisher_id": "brunonlinespace",
+      "description": "Standalone development and release management.",
+      "extensions": [],
+      "identity_hints": [
+        "brunonlinespace"
+      ],
+      "appimage_prefixes": [
+        "brunonlinespace"
+      ],
+      "repository": "pythoine/brunonlinespace",
+      "capabilities": {
+        "routing": false,
+        "open": false,
+        "create": false
+      },
+      "config_subdir": "brunonlinespace"
     }
   ]
 }

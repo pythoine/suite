@@ -5,11 +5,10 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any
 
+from .catalogue.component_policy import is_removed_component
 from .storage_layout import legacy_editors_root_default
 from .registry_retirement import legacy_registry_path, retire_registry
 
-
-MARKDOWN_FAMILY = frozenset({".md", ".markdown", ".mdown", ".mkd"})
 
 
 def default_config_path() -> Path:
@@ -108,10 +107,26 @@ def apply_routing_compatibility_migrations(data: dict[str, Any]) -> bool:
             preferences.pop(extension, None)
             changed = True
 
-    for extension in MARKDOWN_FAMILY:
-        if preferences.get(extension) == "ricopad":
+    # Removed products have no successor alias or remembered route. Existing
+    # user files and installation directories are deliberately left untouched.
+    for component_id in list(overrides):
+        if is_removed_component(component_id):
+            overrides.pop(component_id, None)
+            changed = True
+    for extension, component_id in list(preferences.items()):
+        if is_removed_component(component_id):
             preferences.pop(extension, None)
             changed = True
+    if is_removed_component(data.get("last_selected_editor")):
+        data["last_selected_editor"] = None
+        changed = True
+    if is_removed_component(data.get("inspector_fallback_preference")):
+        data["inspector_fallback_preference"] = "__ask_every_time__"
+        changed = True
+    index = data.get("routing_index")
+    rows = index.get("components") if isinstance(index, dict) else None
+    if isinstance(rows, list) and any(isinstance(row, dict) and is_removed_component(row.get("id")) for row in rows):
+        changed = True
 
     if changed:
         data["routing_index"] = {}

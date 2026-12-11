@@ -10,7 +10,7 @@ import sys
 import uuid
 
 from PyQt6.QtCore import QEvent, QProcess, QSize, QTimer, Qt, QUrl
-from PyQt6.QtGui import QAction, QActionGroup, QCloseEvent, QDragEnterEvent, QDropEvent, QIcon, QKeySequence, QPixmap, QShortcut
+from PyQt6.QtGui import QAction, QActionGroup, QPalette, QCloseEvent, QDragEnterEvent, QDropEvent, QIcon, QKeySequence, QPixmap, QShortcut
 from PyQt6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -45,18 +45,14 @@ from . import APP_NAME, __version__
 from .perf_trace import begin_operation, process_start_perf, trace_set, trace_span, traced_operation
 from .config import ConfigService
 from .registry_retirement import RegistryRetirementError
-from .ui.shell.dashboard import EditorDashboard
+from .ui.shell.dashboard import EditorDashboard, PalettePanel
 from .install_inspection import inspect_editor_zip
 from .install_wizard import EditorInstallWizard
 from .appimage_inspection import inspect_appimage
 from .appimage_wizard import AppImageInstallWizard
-from .appimage_build.appimage_build_controller import AppImageBuildController
 from .recovery_restore_wizard import RecoveryRestoreWizard
 from .self_restore import HubSelfRestoreWizard
 from .recovery import recovery_available, validate_recovery_archive
-from .developer.developer_controller import DeveloperModeController
-from .developer.developer_actions import DeveloperOperations
-from .developer.developer_ui import DeveloperModeUI
 from .editor_watcher import EditorDirectoryWatcher
 from .installer import (
     InstallError,
@@ -98,11 +94,6 @@ from .store.store_content import (
     load_store_content,
     publish_trusted_repository_snapshot,
 )
-from .developer.developer_intake import (
-    DeveloperComponentCatalog,
-    DeveloperIntakeConfig,
-)
-from .developer.developer_intake_vault import cleanup_stale_intake_vaults
 from .routing.routing_index import build_index_payload
 from .routing.silent_dispatch import ASK_EVERY_TIME, INSPECTOR_FALLBACK_ASK, INSPECTOR_FALLBACK_IDS
 from .versioning import appimage_metadata_path, version_sort_key
@@ -140,7 +131,7 @@ from .root_transition import transition_legacy_default_root
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 APP_ICON_PATH = ASSETS_DIR / "suite-pythoine-256.png"
 ABOUT_ICON_PATH = ASSETS_DIR / "suite-pythoine-128.png"
-GITHUB_URL = "https://github.com/suite-pythoine/suite-pythoine"
+GITHUB_URL = "https://github.com/pythoine/suite"
 ISSUES_URL = f"{GITHUB_URL}/issues"
 
 
@@ -152,11 +143,6 @@ class SuiteWindow(QMainWindow):
         self.runtime = runtime
         self.config = config
         self.editors_root = editors_root
-        with trace_span("window_cleanup_stale_intake_vaults"):
-            cleanup_stale_intake_vaults()
-        self.developer_config = DeveloperIntakeConfig(runtime.developer_intake_config_path)
-        self.developer_mode = DeveloperModeController(self.developer_config)
-        self.developer_catalog = DeveloperComponentCatalog(runtime.developer_component_catalog_path)
         self.components: list[EditorEntry] = []
         self.editors: list[EditorEntry] = []
         self.readers: list[EditorEntry] = []
@@ -205,7 +191,7 @@ class SuiteWindow(QMainWindow):
         with trace_span("window_make_menu"):
             self._make_menu()
         self._drop_shortcuts = []
-        for sequence, target in (("Ctrl+Shift+B", "beespector"), ("Ctrl+Shift+Y", "youlindo"), ("Ctrl+Shift+C", "crawlindo")):
+        for sequence, target in (("Ctrl+Shift+B", "beespector"), ("Ctrl+Shift+Y", "youlina"), ("Ctrl+Shift+C", "qrawlina")):
             shortcut = QShortcut(QKeySequence(sequence), self)
             shortcut.activated.connect(lambda value=target: self._arm_drop_override(value))
             self._drop_shortcuts.append(shortcut)
@@ -224,7 +210,6 @@ class SuiteWindow(QMainWindow):
         self.splitter.setCollapsible(0, True)
         self.splitter.setStretchFactor(0, 0)
         self.splitter.setStretchFactor(1, 1)
-        DeveloperModeUI.install_status_badge(self)
         self.stack = QStackedWidget()
         self.splitter.addWidget(self.stack)
         self.splitter.splitterMoved.connect(self._remember_sidebar_width)
@@ -237,8 +222,7 @@ class SuiteWindow(QMainWindow):
         self.dashboard.details_requested.connect(self.show_editor_details)
         self.dashboard.refresh_requested.connect(self.refresh_editors)
         self.dashboard.view_toggle_requested.connect(self._toggle_dashboard_view)
-        self.dashboard.launch_prompt_requested.connect(self._show_dashboard_launcher)
-        self.dashboard.new_file_requested.connect(self.new_file_prompt)
+        self.dashboard.launch_prompt_requested.connect(self.launch_prompt)
         self.dashboard.open_file_requested.connect(self.open_file_prompt)
         self.dashboard.install_editor_requested.connect(self.install_editor_prompt)
         self.dashboard.installed_applications_requested.connect(self.show_installed_applications)
@@ -254,8 +238,6 @@ class SuiteWindow(QMainWindow):
             self._restore_window_state()
         self._prompted_discovery: set[tuple[str, str]] = set()
         self._resolving_desktop_questions = False
-        with trace_span("window_sync_developer_mode"):
-            self._sync_developer_mode_ui()
         with trace_span("window_initial_refresh"):
             self.refresh_editors()
         # Startup-only UI such as the first-run Quick Tour is scheduled by the
@@ -274,8 +256,8 @@ class SuiteWindow(QMainWindow):
     def _make_menu(self) -> None:
         file_menu = self.menuBar().addMenu("File")
         self.launch_action = QAction("Launch…", self)
-        self.launch_action.setShortcut("F4")
-        self.launch_action.triggered.connect(self.launch_prompt)
+        self.launch_action.setShortcut("F5")
+        self.launch_action.triggered.connect(self.launch_from_current_page)
         file_menu.addAction(self.launch_action)
         file_menu.addSeparator()
         self.new_action = QAction("New File…", self)
@@ -298,7 +280,7 @@ class SuiteWindow(QMainWindow):
         self.dashboard_action.triggered.connect(self.show_dashboard)
         view.addAction(self.dashboard_action)
         self.refresh_action = QAction("Refresh Applications", self)
-        self.refresh_action.setShortcut("F5")
+        self.refresh_action.setShortcut("Shift+F5")
         self.refresh_action.triggered.connect(self.refresh_editors)
         dashboard_settings = view.addMenu("Dashboard Settings")
         self.list_action = QAction("List View", self, checkable=True)
@@ -326,7 +308,7 @@ class SuiteWindow(QMainWindow):
         self.theme_actions: dict[str, QAction] = {}
         self.theme_group = QActionGroup(self)
         self.theme_group.setExclusive(True)
-        for value, label in (("light", "Light"), ("dark", "Dark"), ("system", "System")):
+        for value, label in (("light", "Pythoine Light"), ("dark", "Pythoine Dark"), ("system", "System")):
             action = QAction(label, self, checkable=True)
             action.setChecked(value == current_theme)
             action.triggered.connect(
@@ -341,10 +323,6 @@ class SuiteWindow(QMainWindow):
         self.toggle_view_shortcut_action.triggered.connect(self._toggle_dashboard_view)
         self.addAction(self.toggle_view_shortcut_action)
 
-        view.addSeparator()
-        theme_menu = view.addMenu("App Theme")
-        for value in ("light", "dark", "system"):
-            theme_menu.addAction(self.theme_actions[value])
         view.addSeparator()
         self.sidebar_action = QAction("Show Sidebar", self, checkable=True)
         self.sidebar_action.setShortcut("F9")
@@ -367,11 +345,14 @@ class SuiteWindow(QMainWindow):
         self.toggle_sidebar_position_action.setShortcut("Shift+F9")
         self.toggle_sidebar_position_action.triggered.connect(self._toggle_sidebar_position)
         self.addAction(self.toggle_sidebar_position_action)
+        view.addSeparator()
         self.fullscreen_action = QAction("Full Screen", self, checkable=True)
         self.fullscreen_action.setShortcut("F11")
         self.fullscreen_action.triggered.connect(self._toggle_fullscreen)
-        view.addSeparator()
         view.addAction(self.fullscreen_action)
+        theme_menu = view.addMenu("App Theme")
+        for value in ("light", "dark", "system"):
+            theme_menu.addAction(self.theme_actions[value])
 
         self.search_action = QAction("Focus Search", self)
         self.search_action.setShortcut("Ctrl+F")
@@ -388,8 +369,6 @@ class SuiteWindow(QMainWindow):
         self.addAction(self.next_application_action)
 
         tools = self.menuBar().addMenu("Tools")
-        tools.addAction(self.refresh_action)
-        tools.addSeparator()
         self.hub_details_action = QAction("Hub Details", self)
         self.hub_details_action.setShortcut("Ctrl+S")
         self.hub_details_action.triggered.connect(self.show_suite_details)
@@ -416,8 +395,12 @@ class SuiteWindow(QMainWindow):
         self.store_action = QAction("Get More Applications…", self)
         self.store_action.triggered.connect(self.show_store)
         tools.addAction(self.store_action)
+        tools.addAction(self.refresh_action)
         tools.addSeparator()
-        DeveloperModeUI.install_menu_actions(self, tools)
+        self.developer_tool_action = QAction("Developer Tool", self)
+        self.developer_tool_action.setShortcut("F12")
+        self.developer_tool_action.triggered.connect(self._launch_developer_tool)
+        tools.addAction(self.developer_tool_action)
 
         help_menu = self.menuBar().addMenu("Help")
         self.documentation_action = QAction("Documentation", self)
@@ -448,7 +431,7 @@ class SuiteWindow(QMainWindow):
 
 
     def _build_sidebar(self) -> QFrame:
-        frame = QFrame()
+        frame = PalettePanel(variant="sidebar")
         # Keep the established 250 px sidebar as a hard upper bound. Long/new
         # component names must scroll/elide inside the sidebar rather than making
         # it wider. The splitter remains collapsible, so the user can still drag
@@ -456,14 +439,21 @@ class SuiteWindow(QMainWindow):
         frame.setMinimumWidth(0)
         frame.setMaximumWidth(250)
         layout = QVBoxLayout(frame)
-        layout.setContentsMargins(12, 18, 12, 16)
+        layout.setContentsMargins(13, 20, 13, 16)
+        layout.setSpacing(10)
+        brand = QLabel("SUITE PYTHOINE")
+        brand_font = brand.font()
+        brand_font.setBold(True)
+        brand_font.setPointSize(max(8, brand_font.pointSize() - 2))
+        brand.setFont(brand_font)
+        layout.addWidget(brand)
         title = QLabel("Applications")
         font = title.font()
         font.setBold(True)
         font.setPointSize(max(font.pointSize() + 2, 11))
         title.setFont(font)
         layout.addWidget(title)
-        tip = QLabel("Drop a supported file to route it, or drop a recognized application ZIP/AppImage to install it.")
+        tip = QLabel("Your installed tools, ready to launch or manage.")
         tip.setWordWrap(True)
         layout.addWidget(tip)
 
@@ -476,7 +466,7 @@ class SuiteWindow(QMainWindow):
 
         self.editor_list = QListWidget()
         self.editor_list.setIconSize(QSize(26, 26))
-        self.editor_list.setSpacing(1)
+        self.editor_list.setSpacing(3)
         self.editor_list.itemClicked.connect(self._sidebar_clicked)
         self.editor_list.currentItemChanged.connect(self._sidebar_current_changed)
         self.editor_list.itemDoubleClicked.connect(self._sidebar_double_clicked)
@@ -488,10 +478,17 @@ class SuiteWindow(QMainWindow):
         self.store_button.clicked.connect(self.show_store)
         layout.addWidget(self.store_button)
 
-        DeveloperModeUI.install_sidebar_badge(self, layout)
-        self.status = QLabel("Ready.")
+        self.status = QLabel()
+        self.status.setObjectName("suiteSidebarStatus")
         self.status.setWordWrap(True)
+        self.status.setTextFormat(Qt.TextFormat.RichText)
+        status_font = self.status.font()
+        if status_font.pointSizeF() > 8.0:
+            status_font.setPointSizeF(max(8.0, status_font.pointSizeF() - 1.0))
+            self.status.setFont(status_font)
+        self._sidebar_status_message = "Ready."
         layout.addWidget(self.status)
+        self._refresh_sidebar_status()
         return frame
 
     def _legacy_portable_root(self) -> Path | None:
@@ -616,12 +613,16 @@ class SuiteWindow(QMainWindow):
         self._refresh_desktop_database()
         self.refresh_editors(automatic=True)
 
-    def _status(self, text: str) -> None:
-        self.status.setText(f"Status: {text}")
-        self.statusBar().showMessage(text, 8000)
+    def _refresh_sidebar_status(self) -> None:
+        """Use the theme's normal text colour, retaining the smaller status font."""
+        message = str(self._sidebar_status_message)
+        self.status.setText(f"<b>Status:</b> {html.escape(message)}")
+        self.status.setAccessibleName(f"Status: {message}")
 
-    def _sync_developer_mode_ui(self) -> None:
-        DeveloperModeUI.sync(self)
+    def _status(self, text: str) -> None:
+        self._sidebar_status_message = text
+        self._refresh_sidebar_status()
+        self.statusBar().showMessage(text, 8000)
 
     def _watcher_refresh_requested(self) -> None:
         """Coalesce watcher noise generated by Suite's own managed mutations."""
@@ -2607,40 +2608,6 @@ class SuiteWindow(QMainWindow):
     def _current_version_frame(self, editor: EditorEntry, version_info: EditorVersionInfo) -> QFrame:
         return build_current_version_frame(self, editor, version_info)
 
-    def _open_development_root(self, component_id: str, display_name: str) -> bool:
-        """Open one configured Developer Intake root, prompting once when absent."""
-        root = self.developer_config.app_root(component_id)
-        if root is None:
-            selected = QFileDialog.getExistingDirectory(
-                self, app_dialog_title(f"Choose {display_name} Development Root"), str(Path.home())
-            )
-            if not selected:
-                return False
-            root = Path(selected).expanduser().resolve(strict=False)
-            self.developer_config.set_app_root(component_id, root)
-            if not self.developer_config.save():
-                QMessageBox.critical(
-                    self, app_dialog_title("Developer Mode Error"),
-                    f"Could not remember the development root in {self.developer_config.path}",
-                )
-                return False
-        try:
-            root.mkdir(parents=True, exist_ok=True)
-        except OSError as exc:
-            QMessageBox.critical(self, app_dialog_title("Open Development Folder Failed"), str(exc))
-            return False
-        if not root.is_dir():
-            QMessageBox.critical(
-                self, app_dialog_title("Open Development Folder Failed"),
-                f"Development root is not a folder: {root}",
-            )
-            return False
-        result = self.launcher.open_path(root)
-        return result is not False
-
-    def _open_development_folder(self, editor: EditorEntry) -> bool:
-        return self._open_development_root(editor.editor_id, editor.name)
-
     def _show_editor_technical_details(self, editor: EditorEntry) -> None:
         dialog = QDialog(self)
         dialog.setWindowTitle(app_dialog_title(f"{editor.name} — Technical Details"))
@@ -2658,9 +2625,6 @@ class SuiteWindow(QMainWindow):
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, parent=dialog)
         copy_button = buttons.addButton("Copy Details", QDialogButtonBox.ButtonRole.ActionRole)
         copy_button.clicked.connect(lambda _checked=False: QApplication.clipboard().setText(information.toPlainText()))
-        if self.developer_mode.enabled:
-            development_button = buttons.addButton("Open Development Folder", QDialogButtonBox.ButtonRole.ActionRole)
-            development_button.clicked.connect(lambda _checked=False: self._open_development_folder(editor))
         buttons.rejected.connect(dialog.reject)
         details_layout.addWidget(buttons)
         dialog.exec()
@@ -2713,7 +2677,7 @@ class SuiteWindow(QMainWindow):
         """Trusted catalogue identities shown by the integrated Store frontend."""
         kind_order = {"editor": 0, "reader": 1, "extension": 2}
         profiles = [profile for profile in COMPONENT_PROFILES.values()
-                    if profile.kind != "hub" and profile.component_id != "store-pythoine"]
+                    if profile.kind != "hub" and profile.component_id != "store-pythoine" and profile.component_id != "brunonlinespace"]
         profiles.sort(key=lambda profile: (kind_order.get(profile.kind, 99), profile.name.casefold()))
         return tuple(profiles)
 
@@ -3023,7 +2987,7 @@ class SuiteWindow(QMainWindow):
         installed_ids = {entry.editor_id for entry in self.components}
         kind_order = {"editor": 0, "reader": 1, "extension": 2}
         profiles = [profile for profile in COMPONENT_PROFILES.values()
-                    if profile.kind != "hub" and profile.component_id not in installed_ids]
+                    if profile.kind != "hub" and profile.component_id != "brunonlinespace" and profile.component_id not in installed_ids]
         profiles.sort(key=lambda profile: (kind_order.get(profile.kind, 99), profile.name.casefold()))
         return tuple(profiles)
 
@@ -3476,13 +3440,7 @@ class SuiteWindow(QMainWindow):
                 self._status(str(state["message"]))
 
     def _prune_editor(self, editor: EditorEntry) -> None:
-        """Developer Mode Prune presets, executed by the shared asset-removal engine."""
-        if not self.developer_mode.enabled:
-            QMessageBox.information(
-                self, app_dialog_title("Developer Mode Required"),
-                "Prune is available only in Developer Mode (F12)."
-            )
-            return
+        """Reviewed Prune presets, executed by the shared asset-removal engine."""
 
         asset_records = self._asset_inventory_records()
         all_asset_records = self._asset_inventory_records(include_running_suite=True)
@@ -3519,11 +3477,11 @@ class SuiteWindow(QMainWindow):
 
         review = QWizardPage()
         review.setTitle("Review Prune")
-        review.setSubTitle("Review the exact managed assets selected by the Developer Mode prune scopes.")
+        review.setSubTitle("Review the exact managed assets selected by the prune scopes.")
         review.setCommitPage(True)
         review_layout = QVBoxLayout(review)
         review_layout.addWidget(operation_branding_header(
-            editor.name, "Developer Mode · Prune",
+            editor.name, "Prune",
             description="Only the exact assets listed below will be passed to the shared removal engine.",
             icon_path=icon_path,
         ))
@@ -3543,10 +3501,10 @@ class SuiteWindow(QMainWindow):
 
         result_page = QWizardPage()
         result_page.setTitle("Prune result")
-        result_page.setSubTitle("Suite Pythoine reports the completed Developer Mode prune transaction before this wizard closes.")
+        result_page.setSubTitle("Suite Pythoine reports the completed prune transaction before this wizard closes.")
         result_layout = QVBoxLayout(result_page)
         result_layout.addWidget(operation_branding_header(
-            editor.name, "Developer Mode · Prune", description="Prune result", icon_path=icon_path
+            editor.name, "Prune", description="Prune result", icon_path=icon_path
         ))
         result_heading = QLabel("Waiting to prune managed assets…")
         result_font = result_heading.font()
@@ -3726,20 +3684,6 @@ class SuiteWindow(QMainWindow):
             self.remove_portable_runtime(editor, version)
         elif runtime == "AppImage":
             self.uninstall_appimage_runtime(editor, version)
-
-    def _reconcile_direct_built_appimage_desktop(
-        self, editor: EditorEntry, version: EditorVersionInfo, before_command: tuple[str, ...] | None
-    ) -> tuple[str | None, Path | None, bool]:
-        return AppImageBuildController._reconcile_direct_built_appimage_desktop(self, editor, version, before_command)
-
-    def _finalize_direct_built_appimage_desktop(
-        self, editor: EditorEntry, version: EditorVersionInfo, runtime: str | None,
-        desktop: Path | None, changed: bool
-    ) -> None:
-        return AppImageBuildController._finalize_direct_built_appimage_desktop(self, editor, version, runtime, desktop, changed)
-
-    def build_appimage_from_portable(self, editor: EditorEntry, version: EditorVersionInfo) -> None:
-        return AppImageBuildController.build_appimage_from_portable(self, editor, version)
 
     def restore_portable_from_recovery_action(self, editor: EditorEntry, version: EditorVersionInfo) -> None:
         """Restore one exact Portable from its retained managed Recovery archive."""
@@ -4338,6 +4282,40 @@ class SuiteWindow(QMainWindow):
         else:
             QMessageBox.critical(self, app_dialog_title("Launch Error"), f"Could not launch {editor.name}.\n\nCommand: {parts[0]}")
 
+    def launch_from_current_page(self) -> None:
+        """Launch the displayed application's active runtime; keep the Dashboard chooser.
+
+        Use the current page identity, never the sidebar's potentially stale selection.
+        Version History launches that application's active version, not a table selection.
+        An uninstalled catalogue application cannot launch an unrelated program.
+        """
+        page = self.stack.currentWidget()
+        if page is not None:
+            page_root = page.property("editor_root")
+            component_id = page.property("suite_component_id")
+            if isinstance(page_root, str) and isinstance(component_id, str) and (
+                page_root.startswith("__versions__:")
+                or page_root.startswith("__catalog__:")
+                or (bool(page_root) and not page_root.startswith("__"))
+            ):
+                editor = next((entry for entry in self.components
+                    if entry.editor_id == component_id
+                    and not is_hub(entry) and not is_backend_only_component(entry)
+                    and page_root in (
+                        self._entry_key(entry),
+                        f"__versions__:{self._entry_key(entry)}",
+                        f"__catalog__:{component_id}",
+                    )), None)
+                if editor is None:
+                    QMessageBox.information(
+                        self, app_dialog_title("Application Unavailable"),
+                        "This application is not installed or cannot be launched.",
+                    )
+                    return
+                self.launch_editor(editor)
+                return
+        self.launch_prompt()
+
     def launch_prompt(self) -> None:
         candidates = [component for component in self.components
                       if not is_hub(component) and not is_backend_only_component(component) and component.available]
@@ -4488,15 +4466,15 @@ class SuiteWindow(QMainWindow):
         extension = path.suffix.casefold()
         candidates = document_candidates(self.components, extension)
         if not candidates:
-            # Strict post-routing fallback: Beespector/Lite remain routing=false
-            # and are considered only after the validated candidate set is empty.
+            # Strict post-routing fallback: Beespector remains routing=false
+            # and is considered only after the validated candidate set is empty.
             if self._try_inspector_fallback(path):
                 return
             QMessageBox.information(
                 self,
                 app_dialog_title("No Application Configured"),
                 f"No installed Editor or Reader application is configured for {extension or 'files without an extension'}, "
-                "and neither Beespector nor Beespector Lite is available for inspection.\n\n"
+                "and Beespector is not available for inspection.\n\n"
                 "Install the appropriate application or adjust File Routing in Preferences.",
             )
             return
@@ -4622,8 +4600,6 @@ class SuiteWindow(QMainWindow):
             self.editors_root,
             self.components,
             self.suite_entry,
-            self.developer_config,
-            self.developer_catalog,
         )
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
@@ -4633,7 +4609,6 @@ class SuiteWindow(QMainWindow):
         except OSError as exc:
             QMessageBox.critical(self, app_dialog_title("Preferences Could Not Be Saved"), str(exc))
             return
-        self._sync_developer_mode_ui()
         self.dashboard.set_show_icons(bool(self.config.get("dashboard_show_icons", True)))
         self.dashboard.set_drop_bar_visible(bool(self.config.get("dashboard_drop_bar_visible", True)))
         self.icons_action.setChecked(bool(self.config.get("dashboard_show_icons", True)))
@@ -4749,9 +4724,6 @@ class SuiteWindow(QMainWindow):
             self._status(f"AppImage installation of {inspection.name} stopped: {wizard.progress.error_message}")
         return bool(wizard.progress.succeeded)
 
-    def retain_developer_source_zip_prompt(self, zip_path: Path | None = None) -> bool:
-        return DeveloperOperations.retain_developer_source_zip_prompt(self, zip_path)
-
     def _show_component_after_install(self, component_id: str) -> bool:
         """Navigate to the canonical destination for one successfully installed component."""
         if component_id == "suite-pythoine":
@@ -4772,9 +4744,6 @@ class SuiteWindow(QMainWindow):
         Progress page after reviewing the full install plan.
         """
         zip_path = zip_path.expanduser().resolve(strict=False)
-        # This method always runs the normal guided installer. Developer Mode
-        # drop policy is resolved by the caller: ordinary ZIP drop enters Intake,
-        # while Shift+ZIP bypasses Intake and reaches this installer.
         try:
             inspection = inspect_editor_zip(
                 zip_path,
@@ -4831,17 +4800,6 @@ class SuiteWindow(QMainWindow):
             self._status(f"Installation of {inspection.name} stopped: {wizard.progress_page.error_message}")
         return bool(wizard.progress_page.succeeded)
 
-    def _run_developer_intake(self, zip_path: Path | None = None) -> bool:
-        return DeveloperOperations._run_developer_intake(self, zip_path)
-
-    def developer_intake_prompt(self) -> bool:
-        """Open Developer Intake without forcing a ZIP chooser first."""
-        return self._run_developer_intake()
-
-    def _open_developer_intake_zip(self, zip_path: Path) -> bool:
-        """Open a Developer Mode ZIP drop in Intake; Shift+ZIP bypass is handled before this call."""
-        return self._run_developer_intake(zip_path)
-
     def _arm_drop_override(self, target: str) -> None:
         self._drop_override_armed = target
         token = target
@@ -4854,7 +4812,7 @@ class SuiteWindow(QMainWindow):
         if modifiers & required != required:
             return None
         key = key_hint.casefold()
-        return {"b": "beespector", "y": "youlindo", "c": "crawlindo"}.get(key)
+        return {"b": "beespector", "y": "youlina", "c": "qrawlina"}.get(key)
 
     def _launch_component_argument(self, component_id: str, value: str, label: str) -> bool:
         editor = next((entry for entry in self.components if entry.editor_id == component_id), None)
@@ -4889,8 +4847,8 @@ class SuiteWindow(QMainWindow):
         if not text or url.scheme().casefold() not in {"http", "https"}:
             QMessageBox.warning(self, app_dialog_title("Unsupported URL"), text or "The dropped value is not a supported HTTP/HTTPS URL.")
             return
-        if forced in {"youlindo", "crawlindo"}:
-            self._launch_component_argument(forced, text, "Youlindo" if forced == "youlindo" else "Crawlindo"); return
+        if forced in {"youlina", "qrawlina"}:
+            self._launch_component_argument(forced, text, "Youlina" if forced == "youlina" else "Qrawlina"); return
         candidates = self._url_candidates(url)
         if len(candidates) == 1:
             self._launch_component_argument(candidates[0].editor_id, text, candidates[0].name); return
@@ -4915,12 +4873,10 @@ class SuiteWindow(QMainWindow):
                 path = Path(url.toLocalFile())
                 if forced == "beespector":
                     self._launch_component_argument("beespector", str(path.resolve(strict=False)), "Beespector")
-                elif DeveloperOperations.handle_developer_zip_drop(self, path, modifier_value, forced):
-                    pass
                 else:
                     self.route_file(path)
             else:
-                self._route_url(url, forced=forced if forced in {"youlindo", "crawlindo"} else None)
+                self._route_url(url, forced=forced if forced in {"youlina", "qrawlina"} else None)
 
     def eventFilter(self, watched, event) -> bool:
         if (event.type() == QEvent.Type.KeyPress and event.key() == Qt.Key.Key_Escape
@@ -5074,13 +5030,13 @@ class SuiteWindow(QMainWindow):
         self.list_action.setChecked(mode == "list")
         self.grid_action.setChecked(mode == "grid")
 
-    @traced_operation("developer_mode_toggle")
-    def _toggle_developer_mode(self, checked: bool) -> None:
-        if not self.developer_mode.set_enabled(checked):
-            QMessageBox.critical(self, app_dialog_title("Developer Mode Error"), f"Could not save Developer Intake state to {self.developer_config.path}")
-            self._sync_developer_mode_ui(); return
-        self._sync_developer_mode_ui()
-        self._status(self.developer_mode.status_message(checked))
+    def _launch_developer_tool(self) -> None:
+        tool = next((entry for entry in self.components if entry.editor_id == "brunonlinespace"), None)
+        if tool is None or not tool.available:
+            QMessageBox.information(self, app_dialog_title("Developer Tool Unavailable"),
+                                    "The brunonlinespace extension is not installed or launchable.")
+            return
+        self.launch_editor(tool)
 
     def _toggle_dashboard_icons(self, checked: bool) -> None:
         self.dashboard.set_show_icons(bool(checked))
@@ -5153,16 +5109,10 @@ class SuiteWindow(QMainWindow):
         else:
             self.sidebar.hide()
         self._sync_sidebar_position_actions()
-        self.dashboard.set_launcher_button_visible(mode == "floating")
         if persist:
             self.config.set("sidebar_position", mode, save=True)
         self._set_sidebar_visible(True if reveal else self._sidebar_requested_visible,
                                   persist=persist)
-
-    def _show_dashboard_launcher(self) -> None:
-        """Use the Dashboard Launch button to reveal/focus its floating sidebar."""
-        if self._sidebar_mode == "floating":
-            self._set_sidebar_visible(True)
 
     def _toggle_sidebar_position(self) -> None:
         # The same Shift+F9 left/right parity used by both Plus applications.
@@ -5259,6 +5209,7 @@ class SuiteWindow(QMainWindow):
         # Qt propagates the application palette to ordinary child widgets.
         # Dashboard borders paint from the palette, never descendant QSS.
         self.dashboard.refresh_theme()
+        self.sidebar.update()
         for widget in (self.dev_status_badge, self.dev_sidebar_badge):
             style = widget.style()
             style.unpolish(widget)
@@ -5275,7 +5226,7 @@ class SuiteWindow(QMainWindow):
         for button in self.findChildren(QPushButton):
             if bool(button.property("suite_destructive")):
                 _style_destructive_button(button)
-        label = "System" if theme == "system" else theme.title()
+        label = "System" if theme == "system" else f"Pythoine {theme.title()}"
         self._status(f"App Theme: {label}.")
 
     def _toggle_fullscreen(self, checked: bool) -> None:
@@ -5348,15 +5299,14 @@ class SuiteWindow(QMainWindow):
             ],
             "View": [
                 ("Dashboard", self.dashboard_action),
-                ("Refresh Applications", self.refresh_action),
                 ("Toggle List/Grid View", self.toggle_view_shortcut_action),
                 ("Show Sidebar", self.sidebar_action),
                 ("Dock Sidebar Left", self.sidebar_position_actions["left"]),
                 ("Dock Sidebar Right", self.sidebar_position_actions["right"]),
                 ("Floating Applications Launcher", self.sidebar_position_actions["floating"]),
                 ("Toggle Sidebar Dock Side", self.toggle_sidebar_position_action),
-                ("App Theme — Light", self.theme_actions["light"]),
-                ("App Theme — Dark", self.theme_actions["dark"]),
+                ("App Theme — Pythoine Light", self.theme_actions["light"]),
+                ("App Theme — Pythoine Dark", self.theme_actions["dark"]),
                 ("App Theme — System", self.theme_actions["system"]),
                 ("Show Dashboard Icons", self.icons_action),
                 ("Show Drop Bar", self.drop_bar_action),
@@ -5373,15 +5323,14 @@ class SuiteWindow(QMainWindow):
                 ("Installed Applications", self.installed_applications_action),
                 ("Install Application", self.install_action),
                 ("Store Pythoine" if self._store_is_installed() else "Get More Applications", self.store_action),
-                ("Developer Mode", self.developer_action),
-                ("Developer Intake", self.developer_intake_action),
-                ("Retain Source ZIP (Recovery Only)", self.retain_source_zip_action),
+                ("Refresh Applications", self.refresh_action),
+                ("Developer Tool", self.developer_tool_action),
                 ("Open Applications Folder (keyboard-only)", self.open_components_folder_action),
             ],
             "Drop Bar": [
                 ("Beespector Drop Override", "Ctrl+Shift+B"),
-                ("Youlindo URL Drop Override", "Ctrl+Shift+Y"),
-                ("Crawlindo URL Drop Override", "Ctrl+Shift+C"),
+                ("Youlina URL Drop Override", "Ctrl+Shift+Y"),
+                ("Qrawlina URL Drop Override", "Ctrl+Shift+C"),
             ],
             "Help": [
                 ("Documentation", self.documentation_action),
@@ -5501,9 +5450,9 @@ class SuiteWindow(QMainWindow):
         description.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(description)
         details = QLabel(
-            "<a href='https://github.com/suite-pythoine/'>https://github.com/suite-pythoine/</a><br>"
-            "Built on Python and PyQt6, with the shared brunonlinespace pad-family interface.<br>"
-            f"<b>Preferences:</b> {html.escape(str(self.runtime.config_path))}<br><br>"
+            "<a href='https://github.com/pythoine/'>https://github.com/pythoine/</a><br>"
+            "Built on Python and PyQt6, with the shared brunonlinespace pad-family interface (including RiqatonyPad).<br>"
+            f"<b>Configuration:</b> {html.escape(str(self.runtime.config_path))}<br><br>"
             "Copyright © 2026 Bruno Machado "
             "(<a href='https://github.com/brunonlinespace/'>brunonlinespace</a>)<br>"
             "Licensed under the GNU General Public License v3 or later.",
@@ -5527,10 +5476,10 @@ class SuiteWindow(QMainWindow):
 
         dialog.finished.connect(clear_about_reference)
         self.about_dialog = dialog
-        # Open About at the same default width as Quick Tour while preserving
-        # About's existing content-derived height and minimum-height behavior.
+        # Allow slightly more width for the About text while preserving
+        # the existing content-derived height and minimum-height behavior.
         dialog.adjustSize()
-        dialog.resize(940, dialog.height())
+        dialog.resize(980, dialog.height())
         dialog.show()
 
     def closeEvent(self, event: QCloseEvent) -> None:

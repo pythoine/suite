@@ -7,6 +7,7 @@ import re
 import struct
 import zipfile
 
+from .catalogue.component_policy import canonical_display_name, is_removed_component, is_removed_artifact_name
 from .installer import (
     InstallError,
     archive_editor_root_parts,
@@ -89,6 +90,9 @@ def _manifest_from_archive(
 
 def _profile_for_archive(source_folder_name: str, manifest: dict, members: list[zipfile.ZipInfo], root_parts: tuple[str, ...]) -> tuple[str, dict]:
     requested = str(manifest.get("id", "")).strip().lower()
+    if (is_removed_component(requested) or is_removed_component(manifest.get("name"))
+            or is_removed_artifact_name(source_folder_name)):
+        raise InstallError("Suite Pythoine does not recognize this as a trusted application.")
     name_hints = [source_folder_name, requested, str(manifest.get("name", ""))]
     child_dirs: set[str] = set()
     for info in members:
@@ -96,6 +100,8 @@ def _profile_for_archive(source_folder_name: str, manifest: dict, members: list[
         if relative is not None and len(relative.parts) >= 2:
             child_dirs.add(relative.parts[0])
     name_hints.extend(sorted(child_dirs))
+    if not requested and any(is_removed_artifact_name(value) for value in name_hints):
+        raise InstallError("Suite Pythoine does not recognize this as a trusted application.")
     normalized_hints = {slugify(value) for value in name_hints if value}
 
     for editor_id, profile in builtin_profiles().items():
@@ -387,7 +393,7 @@ def inspect_editor_zip(zip_path: Path, *, python_executable: str | None = None) 
         # The catalogue still owns identity, kind, capabilities and routing; it
         # must not rewrite a display label from technical ID/profile casing.
         declared_name = str(manifest.get("name") or "").strip()
-        name = declared_name or str(profile.get("name") or source_folder_name)
+        name = canonical_display_name(editor_id, declared_name or str(profile.get("name") or source_folder_name))
         publisher_id = str(profile.get("publisher_id") or "").strip()
         ext_source = profile.get("extensions", ())
         if isinstance(ext_source, str):

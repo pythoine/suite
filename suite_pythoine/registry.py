@@ -11,7 +11,7 @@ from typing import Iterable
 from .perf_trace import trace_counter, traced_duration, traced_operation
 from .installation_state import get_managed_group, get_managed_installation, get_managed_versions, desktop_selection
 from .catalogue.component_catalog import COMPONENT_PROFILES, extension_union, mime_type_union
-from .catalogue.component_policy import is_backend_only_component
+from .catalogue.component_policy import canonical_display_name, is_backend_only_component, is_removed_component, is_removed_artifact_name
 from .versioning import detect_source_version, installed_version_for_appimage, read_appimage_metadata, version_from_filename, versions_match, version_sort_key
 from .storage_layout import (
     application_folder_name, is_within, iter_portable_roots, version_folder_name,
@@ -226,6 +226,8 @@ def _trusted_manifest_component_id(data: dict) -> str | None:
     """Resolve a package manifest claim only against the trusted catalogue."""
     requested = str(data.get("id", "")).strip().casefold()
     name = str(data.get("name", "")).strip()
+    if is_removed_component(requested) or is_removed_component(name):
+        return None
     normalized_name = slugify(name) if name else ""
     for component_id, profile in builtin_profiles().items():
         if requested == component_id:
@@ -338,6 +340,10 @@ def _profile_for(folder: Path, manifest: dict) -> tuple[str, dict]:
     """
     profiles = builtin_profiles()
     requested = str(manifest.get('id') or '').strip().casefold()
+    if (is_removed_component(requested) or is_removed_component(manifest.get('name'))
+            or is_removed_artifact_name(folder.name)
+            or (folder.name == 'Portable' and is_removed_artifact_name(folder.parent.parent.name))):
+        raise UnknownComponentError('Unrecognised application identity.')
     if requested:
         if requested in profiles:
             return requested, profiles[requested]
@@ -354,6 +360,8 @@ def _profile_for(folder: Path, manifest: dict) -> tuple[str, dict]:
         name_hints.extend(p.name for p in folder.iterdir() if p.is_dir())
     except OSError:
         pass
+    if any(is_removed_artifact_name(value) for value in name_hints):
+        raise UnknownComponentError('Unrecognised application identity.')
     normalized_hints = {slugify(value) for value in name_hints if value}
     for component_id, profile in profiles.items():
         hints = {slugify(str(value)) for value in (*profile.get('aliases', ()),
@@ -615,6 +623,7 @@ def inspect_editor_root(
         override = {}
 
     name = str(override.get("name") or manifest.get("name") or profile.get("name") or folder.name)
+    name = canonical_display_name(editor_id, name)
     publisher_id = str(
         manifest.get("publisher_id")
         or manifest.get("publisher")
@@ -1106,6 +1115,7 @@ def discover_editors(
         profile = builtin_profiles().get(editor_id, {})
         managed_active = managed_versions.get(display_version, {})
         name = str((base.name if base else None) or (recovery_identity.get("name") if not (active.has_portable or active.has_appimage) else None) or managed_group.get("name") or managed_active.get("name") or unregistered_identity.get("name") or recovery_identity.get("name") or profile.get("name") or editor_id)
+        name = canonical_display_name(editor_id, name)
         publisher_id = str((base.publisher_id if base else None) or managed_group.get("publisher_id") or managed_active.get("publisher_id") or unregistered_identity.get("publisher_id") or profile.get("publisher_id") or "").strip()
         overrides = config.get("editor_overrides", {}) if isinstance(config, dict) else {}
         override = overrides.get(editor_id, {}) if isinstance(overrides, dict) else {}

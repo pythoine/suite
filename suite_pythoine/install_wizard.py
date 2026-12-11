@@ -35,23 +35,15 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from .developer.developer_ui import DeveloperModeUI
 from . import APP_NAME, __version__
 from .config import ConfigService
 from .catalogue.component_policy import is_backend_only_component
 from .install_inspection import ZipEditorInspection
 from .installer import (
     InstallError,
-    build_script_version,
-    clean_build_dirs,
-    find_appimage_build_script,
-    find_built_appimage,
     desktop_entry_path,
     import_zip,
-    install_appimage,
-    install_icon,
     sha256_file,
-    snapshot_appimages,
     uninstall_registered_appimage_integration,
     synchronize_desktop_integration,
     synchronize_portable_desktop_integration,
@@ -66,7 +58,7 @@ from .installation_state import (
     desktop_id_for, get_managed_versions, remove_managed_version,
     set_active_version, set_desktop_version, set_managed_installation,
 )
-from .storage_layout import appimage_root, is_within, portable_root, prune_empty_parents, recovery_root, version_root
+from .storage_layout import is_within, portable_root, prune_empty_parents, recovery_root, version_root
 
 
 RegisterCallback = Callable[[EditorEntry, Path, Path, Path | None], tuple[dict, Path]]
@@ -78,11 +70,6 @@ STEP_LABELS = (
     ("source", "Prepare portable source"),
     ("identity", "Verify application identity"),
     ("recovery", "Retain Recovery archive"),
-    ("prepare", "Prepare AppImage build"),
-    ("build", "Build AppImage"),
-    ("verify", "Verify new AppImage"),
-    ("appimage", "Install managed AppImage"),
-    ("icon", "Install application icon"),
     ("registry", "Verify installation identity"),
     ("versions", "Apply version-management policy"),
     ("desktop", "Synchronize active desktop launcher"),
@@ -131,7 +118,7 @@ class BrandedPage(QWizardPage):
 
 
 class WelcomePage(BrandedPage):
-    def __init__(self, inspection: ZipEditorInspection, *, developer_mode: bool = False) -> None:
+    def __init__(self, inspection: ZipEditorInspection) -> None:
         super().__init__(inspection, f"Install {inspection.name}", "Suite Pythoine has inspected the application archive without executing it.")
         layout = QVBoxLayout(self)
         layout.addWidget(self.branding_header())
@@ -144,14 +131,11 @@ class WelcomePage(BrandedPage):
         archive = _plain_label(inspection.zip_path.name, wrap=False)
         archive.setToolTip(str(inspection.zip_path))
         details.addRow("Archive:", archive)
-        # The pad-family UI calls the common publisher identity "Editor ID".
-        # The internal routing/application key remains inspection.editor_id.
-        details.addRow("Application ID:", _plain_label(inspection.publisher_id or "Not declared", wrap=False))
+        details.addRow("Application ID:", _plain_label(inspection.editor_id or "Not declared", wrap=False))
+        details.addRow("Publisher ID:", _plain_label(inspection.publisher_id or "Not declared", wrap=False))
         details.addRow("Source folder:", _plain_label(inspection.source_folder_name, wrap=False))
         formats = ", ".join(inspection.extensions) if inspection.extensions else "Not declared"
         details.addRow("Supported formats:", _plain_label(formats, wrap=True))
-        if developer_mode:
-            DeveloperModeUI.add_installer_builder_detail(details, inspection, _plain_label)
         icon_source = inspection.icon_relative or "No suitable application icon detected"
         icon_label = _plain_label(icon_source, wrap=False)
         icon_label.setToolTip(icon_source)
@@ -192,13 +176,11 @@ class OptionsPage(BrandedPage):
         destination: Path,
         installed_dir: Path,
         existing_editor: EditorEntry | None = None,
-        developer_mode: bool = False,
     ) -> None:
         super().__init__(inspection, "Installation options", "Choose how Suite Pythoine should install this application.")
         self.destination = destination
         self.installed_dir = installed_dir
         self.existing_editor = existing_editor
-        self.developer_mode = bool(developer_mode)
         self.backend_only = is_backend_only_component(inspection)
         self.incoming_version = inspection.version or inspection.builder_version or "Unknown"
         self._relation: int | None = None
@@ -215,51 +197,11 @@ class OptionsPage(BrandedPage):
         self.portable.setEnabled(False)
         box.addWidget(self.portable)
 
-        self.build_appimage = QCheckBox("Build and install a managed AppImage")
-        self._linux_appimage_available = sys.platform.startswith("linux")
-        self._archive_can_build = bool(inspection.has_builder)
-        self._existing_builder = find_appimage_build_script(destination) if destination.is_dir() else None
-        can_build = self._linux_appimage_available and (bool(self._existing_builder) if destination.exists() else self._archive_can_build)
-        # Normal installation is available in both modes. Developer Mode adds
-        # an OPTIONAL build step; it is never selected automatically.
-        self.build_appimage.setChecked(False)
-        self.build_appimage.setEnabled(self.developer_mode and can_build)
-        DeveloperModeUI.set_installer_option_visible(self.build_appimage, self.developer_mode)
-        if not self._linux_appimage_available:
-            self.build_appimage.setToolTip("Managed AppImage building is available on Linux.")
-        elif destination.exists() and self._existing_builder is None:
-            self.build_appimage.setToolTip("The existing Portable source has no detected AppImage builder. Replace it from the archive to build from the incoming source.")
-        elif not inspection.has_builder and not self._existing_builder:
-            self.build_appimage.setToolTip("No AppImage build script was detected in this source.")
-        else:
-            self.build_appimage.setToolTip("Build from the existing managed Portable source unless replacement from the archive is selected.")
-        box.addWidget(self.build_appimage)
-
-        self.keep_failed_build_files = QCheckBox("Keep temporary AppImage build/output files if the build fails (for troubleshooting)")
-        self.keep_failed_build_files.setChecked(False)
-        self.keep_failed_build_files.setEnabled(False)
-        DeveloperModeUI.set_installer_option_visible(self.keep_failed_build_files, self.developer_mode)
-        self.keep_failed_build_files.setToolTip("Normally Suite removes temporary build environments and generated dist output after a failed build to avoid wasting disk space.")
-        box.addWidget(self.keep_failed_build_files)
-
-        self.install_icon = QCheckBox("Install the application logo with the managed AppImage")
-        self.install_icon.setChecked(False)
-        self.install_icon.setEnabled(False)
-        DeveloperModeUI.set_installer_option_visible(self.install_icon, self.developer_mode)
-        box.addWidget(self.install_icon)
-
         self.desktop = QCheckBox("Create or update the application-menu launcher for the active version")
         self.desktop.setChecked(not self.backend_only)
         self.desktop.setEnabled(False)
         self.desktop.setVisible(not self.backend_only)
         box.addWidget(self.desktop)
-
-        self.prefer_installed = QCheckBox("Use the verified installed AppImage as this application's launch runtime")
-        preserve_portable = existing_editor is not None and existing_editor.launch_mode == "portable"
-        self.prefer_installed.setChecked(False)
-        self.prefer_installed.setEnabled(False)
-        DeveloperModeUI.set_installer_option_visible(self.prefer_installed, self.developer_mode)
-        box.addWidget(self.prefer_installed)
 
         self.delete_zip = QCheckBox("Delete the original ZIP after every selected step succeeds")
         self.delete_zip.setChecked(False)
@@ -332,11 +274,7 @@ class OptionsPage(BrandedPage):
         if destination.exists():
             replace_group = QGroupBox("Existing copy of this version")
             replace_layout = QVBoxLayout(replace_group)
-            existing_note = (
-                " If replacement is not selected, Suite preserves this Portable source and uses it for any selected AppImage build."
-                if self.developer_mode else
-                " If replacement is not selected, Suite preserves this Portable source."
-            )
+            existing_note = " If replacement is not selected, Suite preserves this Portable source."
             warning = QLabel(
                 f"{destination} already exists. The archive will not be merged into it."
                 f"{existing_note} Replacement is staged and rolled back if the source-copy operation fails."
@@ -357,13 +295,9 @@ class OptionsPage(BrandedPage):
         paths = QGroupBox("Destination")
         form = QFormLayout(paths)
         form.addRow("Portable source:", _plain_label(str(destination)))
-        if self.developer_mode:
-            form.addRow("Managed AppImage folder:", _plain_label(str(appimage_root(installed_dir, inspection.name, self.incoming_version))))
         layout.addWidget(paths)
         layout.addStretch(1)
 
-        self.build_appimage.toggled.connect(self._sync_build_options)
-        self.build_appimage.toggled.connect(lambda _checked: self.completeChanged.emit())
         if not self.backend_only:
             self.make_active.toggled.connect(lambda checked: self.desktop.setChecked(bool(checked)))
         self._sync_source_choice()
@@ -415,37 +349,10 @@ class OptionsPage(BrandedPage):
         return self.destination.exists() and not self.replace_existing.isChecked()
 
     def _sync_source_choice(self, _state: int | None = None) -> None:
-        if not self._linux_appimage_available:
-            can_build = False
-        elif self.uses_existing_portable:
-            can_build = self._existing_builder is not None
-        else:
-            can_build = self._archive_can_build
-        self.build_appimage.setEnabled(self.developer_mode and can_build)
-        if not self.developer_mode:
-            self.build_appimage.setChecked(False)
-        if not can_build:
-            self.build_appimage.setChecked(False)
-        elif self.uses_existing_portable:
-            self.build_appimage.setToolTip("Build from the already-installed Portable source without replacing it from the archive.")
-        else:
-            self.build_appimage.setToolTip("Build from the Portable source installed from this archive.")
-        self._sync_build_options(self.build_appimage.isChecked())
         self.completeChanged.emit()
 
-    def _sync_build_options(self, checked: bool) -> None:
-        self.install_icon.setChecked(checked)
-        self.desktop.setChecked(self.make_active_after_install and not self.backend_only)
-        self.prefer_installed.setEnabled(checked)
-        self.keep_failed_build_files.setEnabled(checked)
-        if not checked:
-            self.prefer_installed.setChecked(False)
-            self.keep_failed_build_files.setChecked(False)
-
     def isComplete(self) -> bool:  # noqa: N802 - Qt API
-        if not self.destination.exists() or self.replace_existing.isChecked():
-            return True
-        return bool(self.build_appimage.isChecked() and self._existing_builder is not None)
+        return not self.destination.exists() or self.replace_existing.isChecked()
 
 
 class ReviewPage(BrandedPage):
@@ -493,23 +400,6 @@ class ReviewPage(BrandedPage):
                 "✓ Retain the validated original ZIP as this exact version's managed Recovery archive",
                 f"  SHA-256: {self.inspection.archive_sha256}",
             ])
-        if self.options.build_appimage.isChecked():
-            lines.extend(
-                [
-                    (f"✓ Build from existing Portable source using {self.options._existing_builder.relative_to(self.destination) if self.options.uses_existing_portable and self.options._existing_builder else self.inspection.builder_relative}"),
-                    ("— Keep temporary build files if the builder fails" if self.options.keep_failed_build_files.isChecked() else "✓ Remove temporary build files if the builder fails"),
-                    "✓ Accept only an AppImage created or changed by this build",
-                    "✓ Verify source/build version identity",
-                    f"✓ Install managed AppImage under {appimage_root(self.installed_dir, self.inspection.name, self.inspection.version or self.inspection.builder_version)}",
-                    "✓ Install the detected application logo",
-                    ("— No standalone application-menu launcher (Suite-integrated backend)" if self.options.backend_only
-                     else ("✓ Create/update the per-user application-menu launcher" if self.options.make_active_after_install else "— Preserve the existing desktop-integrated version")),
-                    "✓ Write AppImage artifact identity and integrity metadata",
-                    f"✓ Preferred launch mode: {'Installed when verified' if self.options.prefer_installed.isChecked() else 'Portable'}",
-                ]
-            )
-        elif self.options.developer_mode:
-            lines.append("— AppImage build/integration will be skipped")
         if self.options.delete_zip.isChecked():
             lines.append(f"✓ Delete {self.inspection.zip_path.name} only after all selected steps succeed")
         else:
@@ -557,10 +447,6 @@ class ProgressPage(BrandedPage):
         self.installed_appimage: Path | None = None
         self.installed_version: str | None = None
         self.registry_record: dict = {}
-        self._before_build: dict[str, tuple[int, int]] = {}
-        self._build_script: Path | None = None
-        self._expected_version: str | None = None
-        self._process: QProcess | None = None
 
         layout = QVBoxLayout(self)
         layout.addWidget(self.branding_header())
@@ -572,10 +458,6 @@ class ProgressPage(BrandedPage):
             self.step_items[key] = item
             self.steps.addItem(item)
             # QListWidgetItem visibility only becomes reliable once the item is
-            # owned by the list. Hide the Developer-only AppImage build path
-            # *after* insertion so normal Portable installs never display it.
-            if not self.options.developer_mode and key in {"prepare", "build", "verify", "appimage", "icon"}:
-                item.setHidden(True)
         self.steps.setMinimumHeight(180)
         self.steps.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         layout.addWidget(self.steps, 1)
@@ -760,59 +642,42 @@ class ProgressPage(BrandedPage):
                 self._log(f"[suite] Retained Recovery archive: {self.recovery_archive}")
                 self._log(f"[suite] Recovery SHA-256: {self.inspection.archive_sha256}")
 
-            if not self.options.build_appimage.isChecked():
-                for key in ("prepare", "build", "verify", "appimage", "icon"):
-                    self._set_step(key, "skip")
-                if not self.options.make_active_after_install:
-                    self._set_step("registry", "skip", "inactive version; desktop ownership preserved")
-                original_preferences = copy.deepcopy(self.config.as_dict())
-                desktop_file = desktop_entry_path(self.editor.editor_id)
-                desktop_existed = desktop_file.is_file() and not desktop_file.is_symlink()
-                desktop_bytes = desktop_file.read_bytes() if desktop_existed else None
-                desktop_mode = desktop_file.stat().st_mode if desktop_existed else None
-                self._set_active_launch_preference()
-                self._force_safe_portable_preference_if_needed()
-                failure_step = 'desktop'
-                try:
-                    self._synchronize_active_desktop()
-                except (InstallError, OSError) as desktop_exc:
-                    rollback_note = ''
-                    try:
-                        if desktop_existed and desktop_bytes is not None:
-                            desktop_file.parent.mkdir(parents=True, exist_ok=True)
-                            desktop_file.write_bytes(desktop_bytes)
-                            if desktop_mode is not None:
-                                desktop_file.chmod(desktop_mode)
-                        elif not desktop_existed and desktop_file.is_file() and not desktop_file.is_symlink():
-                            desktop_file.unlink()
-                    except OSError as rollback_exc:
-                        rollback_note = f' Desktop rollback also failed: {rollback_exc}.'
-                    data = self.config.as_dict()
-                    data.clear(); data.update(original_preferences)
-                    self.config.save()
-                    self._fail('desktop',
-                        f'Portable and its Recovery ZIP are installed successfully, but desktop integration failed: {desktop_exc}. '
-                        'The previous active selection is preserved. Use Repair Desktop Integration.' + rollback_note)
-                    return
-                failure_step = 'versions'
-                self._apply_version_policy()
-                self._finalize_success()
-                return
-
-            failure_step = "prepare"
-            self._set_step("prepare", "active")
-            self._build_script = find_appimage_build_script(self.editor_root)
-            if self._build_script is None:
-                source_label = "existing Portable" if self.options.uses_existing_portable else "installed Portable"
-                raise InstallError(f"No AppImage builder is present in the {source_label} source selected for this build.")
+            if not self.options.make_active_after_install:
+                self._set_step("registry", "skip", "inactive version; desktop ownership preserved")
+            original_preferences = copy.deepcopy(self.config.as_dict())
+            desktop_file = desktop_entry_path(self.editor.editor_id)
+            desktop_existed = desktop_file.is_file() and not desktop_file.is_symlink()
+            desktop_bytes = desktop_file.read_bytes() if desktop_existed else None
+            desktop_mode = desktop_file.stat().st_mode if desktop_existed else None
+            self._set_active_launch_preference()
+            self._force_safe_portable_preference_if_needed()
+            failure_step = 'desktop'
             try:
-                self._build_script.chmod(self._build_script.stat().st_mode | stat.S_IXUSR)
-            except OSError as exc:
-                raise InstallError(f"Could not make AppImage builder executable: {exc}") from exc
-            self._before_build = snapshot_appimages(self.editor_root)
-            self._expected_version = self.editor.source_version or build_script_version(self._build_script)
-            self._set_step("prepare", "done", self._expected_version or "version unknown")
-            self._start_build()
+                self._synchronize_active_desktop()
+            except (InstallError, OSError) as desktop_exc:
+                rollback_note = ''
+                try:
+                    if desktop_existed and desktop_bytes is not None:
+                        desktop_file.parent.mkdir(parents=True, exist_ok=True)
+                        desktop_file.write_bytes(desktop_bytes)
+                        if desktop_mode is not None:
+                            desktop_file.chmod(desktop_mode)
+                    elif not desktop_existed and desktop_file.is_file() and not desktop_file.is_symlink():
+                        desktop_file.unlink()
+                except OSError as rollback_exc:
+                    rollback_note = f' Desktop rollback also failed: {rollback_exc}.'
+                data = self.config.as_dict()
+                data.clear(); data.update(original_preferences)
+                self.config.save()
+                self._fail('desktop',
+                    f'Portable and its Recovery ZIP are installed successfully, but desktop integration failed: {desktop_exc}. '
+                    'The previous active selection is preserved. Use Repair Desktop Integration.' + rollback_note)
+                return
+            failure_step = 'versions'
+            self._apply_version_policy()
+            self._finalize_success()
+            return
+
         except (InstallError, UnknownComponentError, OSError, shutil.Error) as exc:
             self._fail(failure_step, str(exc))
         except Exception as exc:
@@ -829,7 +694,7 @@ class ProgressPage(BrandedPage):
             return
         override = _editor_override(self.config, self.editor.editor_id)
         override["active_version"] = self.installed_version or self.editor.source_version or self.options.incoming_version
-        override["launch_mode"] = "installed" if self.options.prefer_installed.isChecked() else "portable"
+        override["launch_mode"] = "portable"
         self.config.save()
 
     def _synchronize_active_desktop(self, installed_icon: Path | None = None) -> Path | None:
@@ -847,28 +712,16 @@ class ProgressPage(BrandedPage):
             self._set_step("desktop", "skip", "existing active desktop integration preserved")
             return None
         self._set_step("desktop", "active")
-        if self.options.prefer_installed.isChecked():
-            if self.installed_appimage is None or not self.installed_appimage.is_file():
-                raise InstallError("Installed AppImage is selected as the launch runtime, but no verified AppImage is available for this version.")
-            desktop = synchronize_desktop_integration(
-                self.editor.name,
-                self.editor.editor_id,
-                self.installed_appimage,
-                installed_icon,
-                self.editor.root,
-            )
-            runtime_label = "AppImage"
-        else:
-            if not self.editor.portable_command:
-                raise InstallError("Portable is selected as the launch runtime, but this version has no Portable command.")
-            desktop = synchronize_portable_desktop_integration(
-                self.editor.name,
-                self.editor.editor_id,
-                self.editor.portable_command,
-                installed_icon or self.editor.icon,
-                self.editor.root,
-            )
-            runtime_label = "Portable"
+        if not self.editor.portable_command:
+            raise InstallError("Portable is selected as the launch runtime, but this version has no Portable command.")
+        desktop = synchronize_portable_desktop_integration(
+            self.editor.name,
+            self.editor.editor_id,
+            self.editor.portable_command,
+            installed_icon or self.editor.icon,
+            self.editor.root,
+        )
+        runtime_label = "Portable"
         self.refresh_desktop_callback(desktop.parent)
         if runtime_label == "Portable":
             # synchronize_portable_desktop_integration() has already written and
@@ -908,157 +761,6 @@ class ProgressPage(BrandedPage):
         self._set_step("desktop", "done", f"{runtime_label}: {desktop.name}")
         self._log(f"[suite] Active desktop launcher synchronized to {runtime_label} runtime: {desktop}")
         return desktop
-
-    def _start_build(self) -> None:
-        assert self._build_script is not None
-        assert self.editor_root is not None
-        self._set_step("build", "active")
-        self.command_label.setText(f"Command: {self._build_script}")
-        self._log(f"\n$ {self._build_script}\n")
-        process = QProcess(self)
-        self._process = process
-        process.setProgram(str(self._build_script))
-        process.setWorkingDirectory(str(self.editor_root))
-        process.setProcessEnvironment(self.launcher.process_environment())
-        process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
-        process.readyReadStandardOutput.connect(self._read_output)
-        process.finished.connect(self._build_finished)
-        process.errorOccurred.connect(self._build_process_error)
-        process.start()
-
-    def _read_output(self) -> None:
-        if self._process is None:
-            return
-        data = bytes(self._process.readAllStandardOutput()).decode("utf-8", "replace")
-        if data:
-            self._log(data.rstrip("\n"))
-
-    def _build_process_error(self, error) -> None:
-        if self._process is None or self.finished:
-            return
-        self._read_output()
-        if error == QProcess.ProcessError.FailedToStart:
-            self._fail("build", f"Could not start AppImage builder: {self._build_script}")
-
-    def _build_finished(self, code: int, status: QProcess.ExitStatus) -> None:
-        self._read_output()
-        if status != QProcess.ExitStatus.NormalExit or code != 0:
-            cleanup_note = ""
-            if self.editor_root is not None and not self.options.keep_failed_build_files.isChecked():
-                try:
-                    clean_build_dirs(self.editor_root, self._build_script, include_dist=True)
-                    cleanup_note = " Temporary build directories and generated dist output were removed to reclaim storage."
-                    self._log("[suite] Removed temporary build directories and generated dist output after the failed AppImage build.")
-                except OSError as exc:
-                    cleanup_note = f" Temporary build cleanup was incomplete: {exc}"
-                    self._log(f"[suite] WARNING: failed-build cleanup was incomplete: {exc}")
-            elif self.options.keep_failed_build_files.isChecked():
-                cleanup_note = " Temporary build files were kept for troubleshooting, as requested."
-                self._log("[suite] Kept temporary build files after failure for troubleshooting.")
-            self._fail(
-                "build",
-                f"AppImage builder exited with code {code}. The portable source remains installed."
-                f"{cleanup_note} "
-                "If you successfully build the AppImage separately, drag that .AppImage onto Suite Pythoine or use Tools → Install Application… to adopt it.",
-            )
-            return
-        self._set_step("build", "done")
-        try:
-            self._finish_appimage_install()
-        except (InstallError, OSError, shutil.Error) as exc:
-            active = next(
-                (key for key in ("verify", "appimage", "icon", "desktop", "registry", "versions") if self.step_items[key].text().startswith("⟳")),
-                "verify",
-            )
-            self._fail(active, str(exc))
-
-    def _finish_appimage_install(self) -> None:
-        assert self.editor_root is not None
-        assert self.editor is not None
-        assert self._build_script is not None
-
-        self._set_step("verify", "active")
-        artifact = find_built_appimage(
-            self.editor_root,
-            build_script=self._build_script,
-            before=self._before_build,
-            expected_version=self._expected_version,
-        )
-        if artifact is None:
-            raise InstallError(
-                "The build completed, but no AppImage created or changed by this build was found. Older artifacts were ignored."
-            )
-        artifact_version = version_from_filename(artifact) or build_script_version(self._build_script)
-        if self._expected_version and artifact_version and self._expected_version.casefold() != artifact_version.casefold():
-            raise InstallError(
-                f"Build version mismatch: source/build version {self._expected_version}, artifact version {artifact_version}."
-            )
-        self.installed_version = artifact_version or self._expected_version
-        self._set_step("verify", "done", artifact.name)
-        self._log(f"[suite] New build artifact: {artifact}")
-        self._log(f"[suite] Artifact SHA-256: {sha256_file(artifact)}")
-
-        self._set_step("appimage", "active")
-        installed = install_appimage(artifact, self.installed_dir, editor_id=self.editor.editor_id, name=self.editor.name, version=self.installed_version or self.editor.source_version)
-        self.installed_appimage = installed
-        self._set_step("appimage", "done", str(installed))
-
-        self._set_step("icon", "active")
-        installed_icon = install_icon(self.editor.icon, self.installed_dir, self.editor.editor_id, name=self.editor.name, version=self.installed_version or self.editor.source_version)
-        if installed_icon is None:
-            self._set_step("icon", "skip", "no installable icon detected")
-        else:
-            self._set_step("icon", "done", installed_icon.name)
-
-        # Register the verified AppImage before version-policy cleanup, but do
-        # not claim the shared desktop launcher yet. Older active versions may
-        # still own that singleton file and can legitimately remove it while
-        # they are being retired. Desktop ownership is synchronized last.
-        self._set_step("registry", "active")
-        record, metadata = self.register_callback(
-            self.editor,
-            installed,
-            None,
-            installed_icon,
-            version=self.installed_version,
-            source_artifact=artifact,
-            build_script=self._build_script,
-            set_active=self.options.make_active_after_install,
-            desktop_integrated=False,
-        )
-        self.registry_record = record
-        override = _editor_override(self.config, self.editor.editor_id)
-        for key in ("installed_path", "installed_version", "installed_source_version", "installed_sha256", "built_artifact", "build_script"):
-            override.pop(key, None)
-        self._set_active_launch_preference()
-        self.config.save()
-        self._set_step("registry", "done", metadata.name)
-
-        clean_build_dirs(self.editor_root, self._build_script, include_dist=True)
-        self._log("[suite] Removed temporary build directories and generated dist output after managed AppImage installation.")
-
-        # Version retirement happens before desktop synchronization. This is
-        # essential when the previous version owned the single .desktop file:
-        # removing that older version must never erase the newly active launcher's
-        # final state or force the user to run Repair afterwards.
-        desktop = self._synchronize_active_desktop(installed_icon)
-        self._apply_version_policy()
-
-        if desktop is not None and self.options.prefer_installed.isChecked():
-            record, metadata = self.register_callback(
-                self.editor,
-                installed,
-                desktop,
-                installed_icon,
-                version=self.installed_version,
-                source_artifact=artifact,
-                build_script=self._build_script,
-                set_active=True,
-                desktop_integrated=True,
-            )
-            self.registry_record = record
-            self.config.save()
-        self._finalize_success()
 
     def _remove_managed_version_now(self, version: str) -> None:
         """Retire an exact superseded version only after boundary/launcher checks.
@@ -1188,7 +890,7 @@ class ProgressPage(BrandedPage):
         self.error_message = message
         self.result_label.setText(
             f"Installation stopped: {message}\n\n"
-            "Completed atomic steps have been left in a consistent state; an existing managed AppImage is not replaced unless a verified new artifact reaches the install step."
+            "Completed atomic steps have been left in a consistent state; existing managed AppImages are untouched."
         )
         self._log(f"[suite] ERROR: {message}")
         self._unlock_wizard()
@@ -1235,7 +937,7 @@ class FinishPage(BrandedPage):
             self.setTitle("Installation stopped")
             self.message.setText(
                 f"{self.inspection.name} was not fully installed.\n\n{self.progress.error_message}\n\n"
-                "Open Technical details on the previous page to inspect the builder output."
+                "Review the installation error above for details."
             )
             self.launch_editor.setVisible(False)
 
@@ -1277,11 +979,10 @@ class EditorInstallWizard(QWizard):
             self.setPixmap(QWizard.WizardPixmap.LogoPixmap, pixmap)
 
         destination = portable_root(editors_root, inspection.name, inspection.version or inspection.builder_version)
-        advanced = bool(getattr(getattr(parent, 'developer_config', None), 'enabled', False))
-        self.welcome_page = WelcomePage(inspection, developer_mode=advanced)
+        self.welcome_page = WelcomePage(inspection)
         self.options_page = OptionsPage(
             inspection, destination=destination, installed_dir=installed_dir,
-            existing_editor=existing_editor, developer_mode=advanced,
+            existing_editor=existing_editor,
         )
         self.options_page.make_active.setChecked(True)
         self.options_page.make_active.setVisible(True)
