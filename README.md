@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/suite-pythoine/suite-pythoine/main/suite_pythoine/assets/suite-pythoine-256.png" alt="Suite Pythoine">
+  <img src="https://raw.githubusercontent.com/pythoine/suite/main/suite_pythoine/assets/suite-pythoine-256.png" alt="Suite Pythoine">
 </p>
 
 # Suite Pythoine
@@ -18,9 +18,9 @@ discovery, and application management in one consistent interface.
 The individual applications remain useful on their own. Suite Pythoine
 simply gives them a shared home.
 
-**Current release:** `1.0.7`
+**Current release:** `1.2.3`
 
-**Repository:** https://github.com/suite-pythoine/suite-pythoine
+**Repository:** https://github.com/pythoine/suite
 
 ---
 
@@ -56,32 +56,32 @@ The index below groups the **current applications and companions** by purpose, f
 
 ## Documents and workspaces
 
-- **[MaqaronyDesk](https://github.com/brunonlinespace/maqaronydesk)** — Markdown workspace editor with folder navigation, dashboards, document tabs and source/preview views.
-- **[MaqaronyPad](https://github.com/brunonlinespace/maqaronypad)** — Standalone Markdown editor with source-authoritative editing and a read-only rendered preview.
-- **[Nuxpad 2](https://github.com/brunonlinespace/nuxpad)** — Lightweight general-purpose text editor for ordinary text, log and configuration files.
-- **[RiqatonyDesk](https://github.com/brunonlinespace/riqatonydesk)** — Rich Text Format workspace editor with folder navigation, dashboards and persistent document tabs.
-- **[RiqatonyPad](https://github.com/brunonlinespace/riqatonypad)** — Standalone RTF editor with a Ribbon interface, rich-text formatting and ordinary `.rtf` documents.
+- **[MaqaronyDesk](https://github.com/pythoine/maqaronydesk)** — Markdown workspace editor with folder navigation, dashboards, document tabs and source/preview views.
+- **[MaqaronyPad](https://github.com/pythoine/maqaronypad)** — Standalone Markdown editor with source-authoritative editing and a read-only rendered preview.
+- **[Nuxpad](https://github.com/pythoine/nuxpad)** — Lightweight general-purpose text editor for ordinary text, log and configuration files.
+- **[RiqatonyDesk](https://github.com/pythoine/riqatonydesk)** — Rich Text Format workspace editor with folder navigation, dashboards and persistent document tabs.
+- **[RiqatonyPad](https://github.com/pythoine/riqatonypad)** — Standalone RTF editor with a Ribbon interface, rich-text formatting and ordinary `.rtf` documents.
 
 ## Source editing and scripting
 
-- **[JSTS Pad](https://github.com/brunonlinespace/jsts-pad)** — Focused JavaScript, TypeScript, JSX and TSX source editing with language-aware highlighting and an insertion Library.
-- **[Python Lair](https://github.com/brunonlinespace/python-lair)** — Workspace for finding, editing, organising and launching ordinary Python scripts.
-- **[Sheepy Pad](https://github.com/brunonlinespace/sheepy-pad)** — Python and shell-script editor and launcher with syntax-aware editing and execution controls.
-- **[Texypad](https://github.com/brunonlinespace/texypad)** — LaTeX and BibTeX source editor with host TeX compilation and an integrated PDF print view.
-- **[Timblee Pad](https://github.com/brunonlinespace/timblee-pad)** — HTML, CSS and XML-family source editor with templates, language-aware highlighting and browser preview.
+- **[JSTS Pad](https://github.com/pythoine/jsts-pad)** — Focused JavaScript, TypeScript, JSX and TSX source editing with language-aware highlighting and an insertion Library.
+- **[Python Lair](https://github.com/pythoine/python-lair)** — Workspace for finding, editing, organising and launching ordinary Python scripts.
+- **[Sheepy Pad](https://github.com/pythoine/sheepy-pad)** — Python and shell-script editor and launcher with syntax-aware editing and execution controls.
+- **[Texdillo Pad](https://github.com/pythoine/texdillo-pad)** — LaTeX and BibTeX source editor with host TeX compilation and an integrated PDF print view.
+- **[Timblee Pad](https://github.com/pythoine/timblee-pad)** — HTML and CSS source editor with templates, language-aware highlighting and browser preview.
 
 ## Reading and file inspection
 
-- **[Beespector](https://github.com/brunonlinespace/beespector)** — Read-only binary and hexadecimal file inspection with metadata, signature analysis and exact two-file comparison.
-- **[Kapitulindo](https://github.com/brunonlinespace/kapitulindo)** — EPUB reader with contents navigation, cross-chapter search and an optional personal book Library.
-- **[Portapad](https://github.com/brunonlinespace/portapad)** — Focused PDF reader with document navigation, contents and search.
+- **[Beespector](https://github.com/pythoine/beespector)** — Read-only binary and hexadecimal file inspection with metadata, signature analysis and exact two-file comparison.
+- **[QapytuPad](https://github.com/pythoine/qapytupad)** — EPUB reader with contents navigation, cross-chapter search and an optional personal book Library.
+- **[PortaDesk](https://github.com/pythoine/portadesk)** — Read-only PDF reader and managed local PDF library.
+- **[PortaPad](https://github.com/pythoine/portapad)** — Focused PDF reader with document navigation, contents and search.
 
 ## Web, bookmarks and Git utilities
 
-- **[Crawlindo](https://github.com/brunonlinespace/crawlindo)** — Website crawling and downloading utility.
-- **[gitten](https://github.com/brunonlinespace/gitten)** — Git repository utility for the Pad application family.
-- **[Sbookypad](https://github.com/brunonlinespace/sbookypad)** — Bookmark analysis and cleanup utility.
-- **[Youlindo](https://github.com/brunonlinespace/youlindo)** — Standalone video downloader.
+- **[Qrawlina](https://github.com/pythoine/qrawlina)** — Website crawling and downloading utility.
+- **[Sbooqydoo](https://github.com/pythoine/sbooqydoo)** — Bookmark analysis and cleanup utility.
+- **[Youlina](https://github.com/pythoine/youlina)** — Standalone video downloader.
 
 ---
 
@@ -193,7 +193,7 @@ require rebuilding the entire Hub.
 
 ## Store Pythoine
 
-**Store Pythoine** is the catalogue and software-distribution companion
+**[Store Pythoine](https://github.com/pythoine/store)** is the catalogue and software-distribution companion
 to Suite Pythoine.
 
 It provides a natural home for discovering supported applications and
@@ -224,9 +224,6 @@ Depending on the component, applications may be available as:
 * AppImages
 * managed installations
 
-Suite Pythoine offers a very convenient way to build and store AppImage
-for most of brunonlinespace software, through a single shared source.
-
 A standalone application should not have to surrender its independence
 simply because it can also be managed by Suite Pythoine.
 
@@ -238,52 +235,22 @@ simply because it can also be managed by Suite Pythoine.
 
 <p align="center">
   <img
-    src="https://raw.githubusercontent.com/brunonlinespace/brunonlinespace/main/suite-pythoine/Screenshot_20260918_122645.png"
+    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-dashboard.png"
     alt="Suite Pythoine"
     width="280"
   >
   <img
-    src="https://raw.githubusercontent.com/brunonlinespace/brunonlinespace/main/suite-pythoine/Screenshot_20260918_122649.png"
+    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-page.png"
     alt="Suite Pythoine"
     width="280"
   >
   <img
-    src="https://raw.githubusercontent.com/brunonlinespace/brunonlinespace/main/suite-pythoine/Screenshot_20260918_122656.png"
+    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-installed.png"
     alt="Suite Pythoine"
     width="280"
   >
 </p>
 
-
-**Integrated AppImage Builder for brunonlinespace software**
-
-<p align="center">
-  <img
-    src="https://raw.githubusercontent.com/brunonlinespace/brunonlinespace/main/suite-pythoine/Screenshot_20260918_123029.png"
-    alt="Suite Pythoine"
-    width="280"
-  >
-  <img
-    src="https://raw.githubusercontent.com/brunonlinespace/brunonlinespace/main/suite-pythoine/Screenshot_20260918_123052.png"
-    alt="Suite Pythoine"
-    width="280"
-  >
-  <img
-    src="https://raw.githubusercontent.com/brunonlinespace/brunonlinespace/main/suite-pythoine/Screenshot_20260918_123056.png"
-    alt="Suite Pythoine"
-    width="280"
-  >
-  <img
-    src="https://raw.githubusercontent.com/brunonlinespace/brunonlinespace/main/suite-pythoine/Screenshot_20260918_123124.png"
-    alt="Suite Pythoine"
-    width="280"
-  >
-  <img
-    src="https://raw.githubusercontent.com/brunonlinespace/brunonlinespace/main/suite-pythoine/Screenshot_20260918_123127.png"
-    alt="Suite Pythoine"
-    width="280"
-  >
-</p>
 
 ---
 
@@ -374,7 +341,7 @@ Website: [pythoine.neocities.org](https://pythoine.neocities.org/)
 Suite Pythoine and the surrounding software family are independent
 open-source projects created under the brunonlinespace identity.
 
-Website: [brunonlinespace.neocities.com](https://brunonlinespace.neocities.com/)
+Website: [brunonlinespace.neocities.org](https://brunonlinespace.neocities.org/)
 
 ---
 

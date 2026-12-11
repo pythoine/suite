@@ -9,7 +9,6 @@ if str(ROOT) not in sys.path:
 from suite_pythoine.perf_trace import process_start_perf  # starts dormant process timing before Qt import
 from suite_pythoine import APP_NAME, __version__
 from suite_pythoine.store.store_bridge import ensure_control_bridge, handle_store_protocol_cli
-from suite_pythoine.developer.developer_policy import handle_developer_cli
 
 
 def _existing_startup_paths(arguments: list[str]) -> list[Path]:
@@ -46,10 +45,6 @@ if __name__ == "__main__":
     # and executes before any PyQt import.
     from suite_pythoine.self_update import complete_pending_self_cleanup
     complete_pending_self_cleanup(__version__, __file__)
-
-    developer_result = handle_developer_cli(sys.argv[1:])
-    if developer_result is not None:
-        raise SystemExit(developer_result)
 
     # Store Pythoine talks to Suite through a small, on-demand control protocol.
     # No Store daemon or background Suite process is involved. On Linux the

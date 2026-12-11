@@ -35,9 +35,9 @@
     "main.py"
   ],
   "icon": "suite_pythoine/assets/suite-pythoine-master-1024.png",
-  "version": "1.0.7",
+  "version": "1.2.3",
   "publisher": "brunonlinespace",
-  "repository": "https://github.com/suite-pythoine/suite-pythoine",
+  "repository": "https://github.com/pythoine/suite",
   "tagline": "Friendly. Fast. Focused.",
   "desktop_id": "io.github.brunonlinespace.suite-pythoine",
   "publisher_id": "brunonlinespace"
