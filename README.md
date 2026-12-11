@@ -11,15 +11,15 @@
 Suite Pythoine is a desktop application hub for the **brunonlinespace**
 software family.
 
+> [!IMPORTANT]
+> **Suite Pythoine is being re-written.**
+
 It brings together focused standalone applications, richer workspace
 editions, portable and managed installations, file routing, component
 discovery, and application management in one consistent interface.
 
 The individual applications remain useful on their own. Suite Pythoine
 simply gives them a shared home.
-
-> [!IMPORTANT]
-> **Suite Pythoine is being re-written.**
 
 **Current release:** `1.2.3`
 
