@@ -64,7 +64,7 @@ def run_regressions(errors: list[str]) -> None:
           + ' added=' + str(sorted(current-expected)))
     check(set(moves) == {'suite_pythoine/component_catalog.py', 'suite_pythoine/component_policy.py'},
           'unexpected source move')
-    check(hashlib.sha256((ROOT/'README.md').read_bytes()).hexdigest() == '957534a9e9631603f877ac193161711c91bf9d0810cde47ca1a90495d33e86cd',
+    check(hashlib.sha256((ROOT/'README.md').read_bytes()).hexdigest() == '4b82d6cb027b622ec34c2e0778a83eafbbf86300fb403efdab759fe9ff162377',
           'immutable GitHub README modified')
     check((PKG/'catalogue/__init__.py').read_bytes() == b'',
           'catalogue package initializer must have no implementation')

@@ -27,6 +27,12 @@ def source_x24(path: Path) -> str:
         from .appimage_build_104_compat import wizard_103_source
         text = wizard_103_source(text)
     if prior == 'suite_pythoine/app.py':
+        from .catalogue_108_compat import app_107_source
+        text = app_107_source(text)
+    if prior in ('suite_pythoine/store_bridge.py', 'suite_pythoine/store/store_bridge.py'):
+        from .catalogue_108_compat import store_107_source
+        text = store_107_source(text)
+    if prior == 'suite_pythoine/app.py':
         from .appimage_build_104_compat import app_103_source
         text = app_103_source(text)
     if prior == 'suite_pythoine/install_wizard.py':
@@ -44,7 +50,7 @@ def source_x24(path: Path) -> str:
         assert text.count(CURRENT_DOC_METHOD) == 1, relative
         text = text.replace(CURRENT_DOC_METHOD, PRIOR_DOC_METHOD)
     if prior == 'suite_pythoine/__init__.py':
-        text = text.replace('1.0.7', '1.0.0-x2.5')
+        text = text.replace('1.0.8', '1.0.0-x2.5')
     for before, after in data['edits'].get(prior, []):
         assert text.count(after) >= 1, (relative,after)
         text = text.replace(after,before)

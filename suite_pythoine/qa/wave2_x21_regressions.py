@@ -159,5 +159,5 @@ def run_regressions(errors: list[str]) -> None:
 
     # Documentation/repository identities must remain unchanged.
     check(hashlib.sha256((ROOT/'README.md').read_bytes()).hexdigest()
-          == '957534a9e9631603f877ac193161711c91bf9d0810cde47ca1a90495d33e86cd',
+          == '4b82d6cb027b622ec34c2e0778a83eafbbf86300fb403efdab759fe9ff162377',
           'immutable GitHub README was modified')

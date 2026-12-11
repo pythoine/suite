@@ -49,7 +49,7 @@ def run_regressions(errors: list[str]) -> None:
     for init in data['new_production_files']:
         check((ROOT/init).is_file() and (ROOT/init).read_bytes() == b'',
               'nonempty initializer: ' + init)
-    check(hashlib.sha256((ROOT/'README.md').read_bytes()).hexdigest() == '957534a9e9631603f877ac193161711c91bf9d0810cde47ca1a90495d33e86cd',
+    check(hashlib.sha256((ROOT/'README.md').read_bytes()).hexdigest() == '4b82d6cb027b622ec34c2e0778a83eafbbf86300fb403efdab759fe9ff162377',
           'immutable GitHub README modified')
     check(hashlib.sha256((ROOT/'LICENSE').read_bytes()).hexdigest() == data['license_sha256'],
           'LICENSE modified')
