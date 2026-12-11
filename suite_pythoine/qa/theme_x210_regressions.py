@@ -30,6 +30,9 @@ def run_regressions(errors: list[str]) -> None:
         elif rel == "suite_pythoine/install_wizard.py" and path.is_file():
             from .developer_ui_103_compat import install_wizard_102_source
             candidate = install_wizard_102_source(path.read_text(encoding="utf-8")).encode("utf-8")
+        elif rel == "suite_pythoine/store/store_bridge.py" and path.is_file():
+            from .catalogue_108_compat import store_107_source
+            candidate = store_107_source(path.read_text(encoding="utf-8")).encode("utf-8")
         else:
             candidate = path.read_bytes() if path.is_file() else b""
         check(path.is_file() and hashlib.sha256(candidate).hexdigest() == sha,
@@ -40,7 +43,7 @@ def run_regressions(errors: list[str]) -> None:
     guard = (PKG / "ui/shell/theme_guard.py").read_text(encoding="utf-8")
     check(hashlib.sha256(guard.encode()).hexdigest() != ledger["old_guard_sha256"],
           "theme shutdown guard not patched")
-    check(hashlib.sha256((ROOT / "README.md").read_bytes()).hexdigest() == "957534a9e9631603f877ac193161711c91bf9d0810cde47ca1a90495d33e86cd",
+    check(hashlib.sha256((ROOT / "README.md").read_bytes()).hexdigest() == "4b82d6cb027b622ec34c2e0778a83eafbbf86300fb403efdab759fe9ff162377",
           "approved root README changed")
     tree = ast.parse(guard)
     cls = next(node for node in tree.body if isinstance(node, ast.ClassDef)

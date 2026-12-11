@@ -29,6 +29,9 @@ IDENTITY_EDITS = (
 
 
 def app_106_identity_source(source: str) -> str:
+    if 'profile.component_id != "brunonlinespace"' in source:
+        from .catalogue_108_compat import app_107_source
+        source = app_107_source(source)
     for before, after in IDENTITY_EDITS:
         if after in source:
             assert source.count(after) == 1, (after[:90], source.count(after))

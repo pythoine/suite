@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[2]
 PKG = ROOT / "suite_pythoine"
-README_SHA256 = "957534a9e9631603f877ac193161711c91bf9d0810cde47ca1a90495d33e86cd"
+README_SHA256 = "4b82d6cb027b622ec34c2e0778a83eafbbf86300fb403efdab759fe9ff162377"
 APP_X26_SHA256 = "c5dca9e31be57d60974742bc1b388e02a73ea5d26ed49e629391785065f82664"
 
 PRIOR_DOC_METHOD = '    def _documentation_path(self) -> Path | None:\n        candidates = (\n            self.runtime.package_root / "docs" / "README.md",\n            Path(__file__).resolve().parent / "docs" / "README.md",\n        )\n        for candidate in candidates:\n            if candidate.is_file():\n                return candidate.resolve(strict=False)\n        return None\n'

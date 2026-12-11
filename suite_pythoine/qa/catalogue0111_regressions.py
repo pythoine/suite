@@ -34,7 +34,7 @@ def run_regressions(errors: list[str]) -> None:
 
     check(catalog_revision(BUNDLED_CATALOG_PATH) >= 11, "bundled revision must not regress below 11")
     profiles = load_catalog()
-    check(set(profiles) == set(COMPONENT_PROFILES) and len(profiles) == 25,
+    check(set(profiles) == set(COMPONENT_PROFILES) and len(profiles) == 26,
           "old trusted applications were dropped or new ones are missing")
     check(catalog_fingerprint(profiles) == catalog_fingerprint(COMPONENT_PROFILES),
           "trusted catalogue fingerprint was not kept deterministic")
@@ -105,8 +105,10 @@ def run_regressions(errors: list[str]) -> None:
 
     projection = trusted_catalogue_projection()
     shown = {item['component_id']:item for item in projection['components']}
-    check(len(shown)==len(profiles), "Store dropped catalogue identities")
+    check(set(shown) == set(profiles) - {"brunonlinespace"}, "Store dropped public catalogue identities")
     for ident, profile in profiles.items():
+        if ident == "brunonlinespace":
+            continue
         check(shown.get(ident, {}).get('lifecycle') == profile.lifecycle,
               f"Store lost product lifecycle: {ident}")
 

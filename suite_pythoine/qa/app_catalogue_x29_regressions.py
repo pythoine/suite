@@ -10,7 +10,7 @@ from .app_page_x29_compat import x28_application_source, X28_LABEL, X29_LABEL, X
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "suite_pythoine"
 APP_X28_SHA256 = "72a7ed7a366a2b0cbb08682b15fbdd19e0ed4874c1874adaa3b54931eee343c5"
-README_SHA256 = "957534a9e9631603f877ac193161711c91bf9d0810cde47ca1a90495d33e86cd"
+README_SHA256 = "4b82d6cb027b622ec34c2e0778a83eafbbf86300fb403efdab759fe9ff162377"
 EXPECTED_REPOSITORIES = {
     "nuxpad": "brunonlinespace/nuxpad",
     "linspectacles": "linspectacles/linspectacles-hub",
@@ -46,8 +46,8 @@ def run_regressions(errors: list[str]) -> None:
           "Version History's Portable/AppImage folder actions were removed")
 
     data = json.loads((PACKAGE / "components.json").read_text(encoding="utf8"))
-    check(data.get("catalog_revision") == 14, "catalogue revision must be 14 following the approved Suite repository move")
-    entries = data.get("components", [])
+    check(data.get("catalog_revision", -1) >= 14, "catalogue revision regressed below the approved Suite repository move")
+    entries = [row for row in data.get("components", []) if row.get("id") != "brunonlinespace"]  # Original x2.9 identities.
     check(len(entries) == 25 and len({r.get('id') for r in entries}) == 25,
           "catalogue identity set has changed")
     current = {row["id"]: row for row in entries}

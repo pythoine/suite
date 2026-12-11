@@ -32,7 +32,8 @@ def read_app_before_x27_docs() -> str:
     """
     from .docs_x27_regressions import CURRENT_DOC_METHOD, PRIOR_DOC_METHOD
     from .theme_x28_compat import x27_source
-    source = x27_source("app.py", (PACKAGE / "app.py").read_text(encoding="utf8"))
+    from .catalogue_108_compat import app_107_source
+    source = x27_source("app.py", app_107_source((PACKAGE / "app.py").read_text(encoding="utf8")))
     assert source.count(CURRENT_DOC_METHOD) == 1
     return source.replace(CURRENT_DOC_METHOD, PRIOR_DOC_METHOD)
 

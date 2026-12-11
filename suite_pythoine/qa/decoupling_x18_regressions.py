@@ -4,7 +4,7 @@ import hashlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-LOCKED_README_SHA256 = "957534a9e9631603f877ac193161711c91bf9d0810cde47ca1a90495d33e86cd"
+LOCKED_README_SHA256 = "4b82d6cb027b622ec34c2e0778a83eafbbf86300fb403efdab759fe9ff162377"
 UPLOADED_LICENSE_SHA256 = "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
 
 

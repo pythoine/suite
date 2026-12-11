@@ -19,11 +19,14 @@ def run_regressions(errors: list[str]) -> None:
     projection = trusted_catalogue_projection()
     check(projection.get("protocol") == 2, "trusted catalogue projection protocol mismatch")
     rows = projection.get("components", [])
-    check(isinstance(rows, list) and len(rows) == len(COMPONENT_PROFILES),
-          "Store identity projection does not match Suite trusted catalogue")
+    advertised_ids = set(COMPONENT_PROFILES) - {"brunonlinespace"}  # Installed-only identity is not Store-public.
+    check(isinstance(rows, list) and len(rows) == len(advertised_ids),
+          "Store identity projection does not match Suite public catalogue")
     by_id = {row.get("component_id"): row for row in rows if isinstance(row, dict)}
-    check(set(by_id) == set(COMPONENT_PROFILES), "Store identity projection changed trusted IDs")
+    check(set(by_id) == advertised_ids, "Store identity projection changed public trusted IDs")
     for component_id, profile in COMPONENT_PROFILES.items():
+        if component_id == "brunonlinespace":
+            continue
         row = by_id.get(component_id, {})
         check(row.get("name") == profile.name and row.get("kind") == profile.kind,
               f"Store identity projection diverged for {component_id}")

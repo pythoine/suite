@@ -291,6 +291,9 @@ def run_regressions(errors: list[str]) -> None:
         if relative == 'install_wizard.py':
             from .developer_ui_103_compat import install_wizard_102_source
             current = install_wizard_102_source(current)
+        if relative == 'store/store_bridge.py':
+            from .catalogue_108_compat import store_107_source
+            current = store_107_source(current)
         if relative == 'ui/pages/application.py':
             from .app_page_x29_compat import x28_application_source
             current = x28_application_source(current)
