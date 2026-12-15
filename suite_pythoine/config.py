@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import logging
+from copy import deepcopy
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any
@@ -8,6 +10,8 @@ from typing import Any
 from .catalogue.component_policy import is_removed_component
 from .storage_layout import legacy_editors_root_default
 from .registry_retirement import legacy_registry_path, retire_registry
+from .ui.shell.organisation_model import normalize_organisation_mode
+from .ui.shell.custom_organisation_model import unsupported_schema
 
 
 
@@ -149,6 +153,8 @@ class ConfigService:
         "routing_index": {},
         "dashboard_view": "list",
         "dashboard_sort": "title_az",
+        "application_organisation": "component_type",
+        "custom_organisation": None,
         "dashboard_search": "",
         "app_theme": "system",
         "window_width": 1180,
@@ -317,6 +323,8 @@ class ConfigService:
 
         # Routing-affecting migrations also run in silent_dispatch before any
         # GUI import, so file launches and full-Hub launches agree immediately.
+        self._data["application_organisation"] = normalize_organisation_mode(
+            self._data.get("application_organisation"))
         apply_routing_compatibility_migrations(self._data)
 
     def _save_preferences(self) -> bool:
@@ -332,10 +340,10 @@ class ConfigService:
                 suffix=".tmp",
                 delete=False,
             ) as handle:
+                temporary = Path(handle.name)
                 json.dump({key: value for key, value in self._data.items() if key != "managed_installations" and not key.startswith("_inventory_")},
                           handle, indent=2, sort_keys=True)
                 handle.write("\n")
-                temporary = Path(handle.name)
             temporary.replace(self.path)
             return True
         except OSError:
@@ -349,6 +357,28 @@ class ConfigService:
 
     def save(self) -> bool:
         return self._save_preferences()
+
+    def commit_organisation(self, values: dict[str, Any]) -> bool:
+        """Rollback preference changes if atomic persistence fails."""
+        if not set(values) <= {"application_organisation", "custom_organisation"}:
+            raise ValueError("Organisation preferences only")
+        if ("custom_organisation" in values
+                and unsupported_schema(self._data.get("custom_organisation"))
+                and values["custom_organisation"] != self._data["custom_organisation"]):
+            return False
+        previous = {key: self._data[key] for key in values if key in self._data}
+        try:
+            self._data.update(deepcopy(values))
+            if self.save():
+                return True
+        except Exception:
+            logging.getLogger(__name__).exception("Could not save organisation preferences")
+        for key in values:
+            if key in previous:
+                self._data[key] = previous[key]
+            else:
+                self._data.pop(key, None)
+        return False
 
     def get(self, key: str, default: Any = None) -> Any:
         return self._data.get(key, default)

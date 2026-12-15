@@ -18,7 +18,7 @@ discovery, and application management in one consistent interface.
 The individual applications remain useful on their own. Suite Pythoine
 simply gives them a shared home.
 
-**Current release:** `1.2.3`
+**Current release:** `1.3.6`
 
 **Repository:** https://github.com/pythoine/suite
 
@@ -77,8 +77,10 @@ The index below groups the **current applications and companions** by purpose, f
 - **[PortaDesk](https://github.com/pythoine/portadesk)** — Read-only PDF reader and managed local PDF library.
 - **[PortaPad](https://github.com/pythoine/portapad)** — Focused PDF reader with document navigation, contents and search.
 
-## Web, bookmarks and Git utilities
+## Online and offline utilities
 
+- **[Abskwondo](https://github.com/pythoine/abskwondo)** — Image metadata removal utility.
+- **[DoDo Pad](https://github.com/pythoine/dodo-pad)** — Live voice-to-pitch, recording and transcription application.
 - **[Qrawlina](https://github.com/pythoine/qrawlina)** — Website crawling and downloading utility.
 - **[Sbooqydoo](https://github.com/pythoine/sbooqydoo)** — Bookmark analysis and cleanup utility.
 - **[Youlina](https://github.com/pythoine/youlina)** — Standalone video downloader.

@@ -3,7 +3,7 @@ set -Eeuo pipefail
 export PYTHONDONTWRITEBYTECODE=1
 PROGRAM_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 PROJECT_ROOT="$(cd -- "$PROGRAM_ROOT/.." && pwd -P)"
-VERSION="1.2.3"
+VERSION="1.3.6"
 TEMP="$(mktemp -d -t suitex10-qa-XXXXXXXX)"
 trap 'rm -rf -- "$TEMP"' EXIT
 export XDG_CONFIG_HOME="$TEMP/xdg-config"
@@ -17,5 +17,5 @@ bash -n "$PROGRAM_ROOT/portable/run-suite-pythoine.sh"
 test ! -e "$PROGRAM_ROOT/packaging"
 echo 'PASS: Portable runner syntax and retired per-app packaging absence'
 (cd "$PROJECT_ROOT" && python3 -m suite_pythoine.tools.release_check)
-echo 'PASS: Strict manifest and headless lifecycle/security gate'
-printf 'PASS: Suite Pythoine %s static QA completed\n' "$VERSION"
+echo 'PASS: Scoped headless ZIP contract checks (see qualification report)'
+printf 'PASS: Suite Pythoine %s candidate static QA completed\n' "$VERSION"

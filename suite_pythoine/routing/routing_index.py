@@ -109,7 +109,7 @@ def inventory_stamp(components_root: Path) -> str:
             portable = version / "Portable"
             if portable.is_dir() and not portable.is_symlink():
                 add(portable)
-                for name in ("main.py", "suite-pythoine.json", "editor.json", "suite-pythoine-component.json"):
+                for name in ("main.py", "editor.json", "suite-pythoine-component.json"):
                     candidate = portable / name
                     if candidate.is_file() and not candidate.is_symlink():
                         add(candidate)

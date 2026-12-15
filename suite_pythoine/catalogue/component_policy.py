@@ -21,7 +21,12 @@ def canonical_display_name(component_id: str, name: str) -> str:
 
 def is_removed_component(value: object) -> bool:
     """Exclusion only: removed identities cannot become trusted aliases."""
-    key = re.sub(r"[^a-z0-9]+", "", str(value or "").casefold())
+    text = str(value or "").strip()
+    # The former Texdillo technical ID is excluded exactly, not by a
+    # punctuation-stripping comparison that would also exclude the new ID.
+    if text == "texdillopad":
+        return True
+    key = re.sub(r"[^a-z0-9]+", "", text.casefold())
     return key in _REMOVED_COMPONENT_KEYS
 
 

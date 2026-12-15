@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "publisher_id": "brunonlinespace",
-  "catalog_revision": 19,
+  "catalog_revision": 23,
   "components": [
     {
       "id": "suite-pythoine",
@@ -36,7 +36,17 @@
         ".mts",
         ".cts",
         ".jsx",
-        ".tsx"
+        ".tsx",
+        ".pyw",
+        ".bash",
+        ".zsh",
+        ".fish",
+        ".xml",
+        ".xsd",
+        ".xsl",
+        ".xslt",
+        ".wav",
+        ".flac"
       ],
       "identity_hints": [
         "suite-pythoine",
@@ -65,7 +75,12 @@
         "application/javascript",
         "text/javascript",
         "text/typescript",
-        "application/typescript"
+        "application/typescript",
+        "application/x-fishscript",
+        "application/xml",
+        "application/xslt+xml",
+        "audio/vnd.wave",
+        "audio/flac"
       ],
       "capabilities": {
         "routing": false,
@@ -172,7 +187,7 @@
       ]
     },
     {
-      "id": "texdillopad",
+      "id": "texdillo-pad",
       "name": "Texdillo Pad",
       "repository": "pythoine/texdillo-pad",
       "kind": "editor",
@@ -183,7 +198,6 @@
         ".bib"
       ],
       "identity_hints": [
-        "texdillopad",
         "texdillo-pad",
         "Texdillo Pad"
       ],
@@ -210,7 +224,11 @@
       "description": "A lightweight Python and shell-script editor.",
       "extensions": [
         ".py",
-        ".sh"
+        ".sh",
+        ".pyw",
+        ".bash",
+        ".zsh",
+        ".fish"
       ],
       "identity_hints": [
         "sheepy-pad",
@@ -227,7 +245,8 @@
       "mime_types": [
         "text/x-python",
         "text/x-python3",
-        "application/x-shellscript"
+        "application/x-shellscript",
+        "application/x-fishscript"
       ],
       "capabilities": {
         "routing": true,
@@ -245,7 +264,11 @@
       "extensions": [
         ".html",
         ".htm",
-        ".css"
+        ".css",
+        ".xml",
+        ".xsd",
+        ".xsl",
+        ".xslt"
       ],
       "identity_hints": [
         "timblee-pad",
@@ -262,7 +285,9 @@
       "mime_types": [
         "text/html",
         "application/xhtml+xml",
-        "text/css"
+        "text/css",
+        "application/xml",
+        "application/xslt+xml"
       ],
       "capabilities": {
         "routing": true,
@@ -312,6 +337,36 @@
         "create": true
       },
       "config_subdir": "jsts-pad"
+    },
+    {
+      "id": "dodo-pad",
+      "name": "DoDo Pad",
+      "kind": "editor",
+      "publisher_id": "brunonlinespace",
+      "description": "Live voice-to-pitch, recording and transcription application.",
+      "extensions": [
+        ".wav",
+        ".flac"
+      ],
+      "identity_hints": [
+        "dodo-pad",
+        "DoDo Pad"
+      ],
+      "appimage_prefixes": [
+        "DoDo-Pad",
+        "Dodo-Pad",
+        "dodo-pad"
+      ],
+      "repository": "pythoine/dodo-pad",
+      "mime_types": [
+        "audio/vnd.wave",
+        "audio/flac"
+      ],
+      "capabilities": {
+        "routing": true,
+        "open": true,
+        "create": true
+      }
     },
     {
       "id": "qapytupad",
@@ -427,7 +482,7 @@
       "name": "MaqaronyDesk",
       "kind": "extension",
       "publisher_id": "brunonlinespace",
-      "description": "Managed-workspace Markdown application in the Plus family.",
+      "description": "A Markdown editor with integrated workspace and file management.",
       "extensions": [],
       "identity_hints": [
         "maqaronydesk",
@@ -451,7 +506,7 @@
       "name": "RiqatonyDesk",
       "kind": "extension",
       "publisher_id": "brunonlinespace",
-      "description": "Managed-workspace rich-text application in the Plus family.",
+      "description": "A rich-text editor with integrated workspace and file management.",
       "extensions": [],
       "identity_hints": [
         "riqatonydesk",
@@ -585,7 +640,7 @@
       "repository": "pythoine/gitten",
       "kind": "extension",
       "publisher_id": "brunonlinespace",
-      "description": "Git repository utility for the Pad family, now canonically identified as lowercase gitten.",
+      "description": "A lightweight graphical utility for managing Git repositories.",
       "extensions": [],
       "identity_hints": [
         "gitten",
@@ -669,13 +724,35 @@
       "appimage_prefixes": [
         "brunonlinespace"
       ],
-      "repository": "pythoine/brunonlinespace",
+      "repository": "brunonlinespace/brunonlinespace",
       "capabilities": {
         "routing": false,
         "open": false,
         "create": false
       },
       "config_subdir": "brunonlinespace"
+    },
+    {
+      "id": "abskwondo",
+      "name": "Abskwondo",
+      "kind": "extension",
+      "publisher_id": "brunonlinespace",
+      "description": "Native offline image metadata inspector and cleaner with Qt and GTK frontends.",
+      "extensions": [],
+      "identity_hints": [
+        "abskwondo",
+        "Abskwondo"
+      ],
+      "appimage_prefixes": [
+        "Abskwondo",
+        "abskwondo"
+      ],
+      "repository": "pythoine/abskwondo",
+      "capabilities": {
+        "routing": false,
+        "open": false,
+        "create": false
+      }
     }
   ]
 }

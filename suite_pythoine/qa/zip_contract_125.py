@@ -1,0 +1,240 @@
+"""Cumulative active ZIP contract regression tests; not a provenance guarantee."""
+from __future__ import annotations
+import ast
+import hashlib
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import zipfile
+from unittest.mock import patch, Mock
+
+from suite_pythoine import __version__
+from suite_pythoine.installer import InstallError, import_zip
+from suite_pythoine.install_inspection import inspect_editor_zip
+from suite_pythoine.recovery import install_portable_with_recovery, restore_portable_from_recovery
+from suite_pythoine.zip_acceptance import validate_application_zip, DEFERRED, PUBLIC_REFUSAL, ZipAcceptanceError
+from suite_pythoine.catalogue.zip_package_directories import EXPECTED_PACKAGE_DIRECTORIES
+from suite_pythoine.registry import builtin_profiles
+from suite_pythoine.qa.atlas_115_release import ROOT, verify_manifest, verify_ui
+from suite_pythoine.qa.atlas_122_release import check_card_events
+from suite_pythoine.qa.catalogue_112_checks import check_png
+from suite_pythoine.catalogue.component_catalog import bundled_catalog_icon_path
+from suite_pythoine.store.store_bridge import inspect_package
+
+
+def fixture():
+    return {'main.py': b'raise AssertionError("Must not execute during validation")\n',
+        'README.md': b'# Nuxpad\n\nCurrent release: **2.4.0**\n',
+        'suite-pythoine-component.json': json.dumps({'id':'nuxpad','publisher_id':'brunonlinespace','component_kind':'editor','version':'2.4.0','portable_command':['main.py']}).encode(),
+        'nuxpad2/__init__.py': b'APP_VERSION = "2.4.0"\n',
+        'nuxpad2/LICENSE': (ROOT/'LICENSE').read_bytes(),
+        'nuxpad2/requirements.txt': b'PyQt6\n'}
+
+
+def archive(path, files, wrapper='', compression=zipfile.ZIP_DEFLATED):
+    with zipfile.ZipFile(path, 'w', compression=compression) as z:
+        for name, data in files.items():
+            z.writestr(wrapper+name,data)
+    return path
+
+
+def run():
+    assert __version__=='1.2.5'
+    assert json.loads((ROOT/'suite-pythoine.json').read_text())['version']==__version__
+    verify_manifest()
+    verify_ui()
+    # Exercise the actual pre-wizard rejection handler without importing Qt.
+    tree=ast.parse((ROOT/'suite_pythoine/app.py').read_text())
+    method=next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name=='install_editor_zip')
+    method.decorator_list=[]
+    def deny(*args,**kwargs): raise ZipAcceptanceError('ZIP rule 04: private validation detail')
+    messages=Mock()
+    scope={'Path':Path,'inspect_editor_zip':deny,'InstallError':InstallError,'QMessageBox':messages,
+           'app_dialog_title':lambda x:x,'PUBLIC_REFUSAL':PUBLIC_REFUSAL}
+    exec(compile(ast.Module(body=[method],type_ignores=[]),'<headless refusal handler>','exec'),scope)
+    owner=Mock()
+    assert scope['install_editor_zip'](owner,Path('invalid.zip')) is False
+    messages.critical.assert_called_once_with(owner,'Installation Refused',PUBLIC_REFUSAL)
+    assert 'rule' not in PUBLIC_REFUSAL.lower() and 'log' not in PUBLIC_REFUSAL.lower()
+    owner._begin_managed_mutation.assert_not_called()
+    check_card_events((ROOT/'suite_pythoine/ui/shell/dashboard.py').read_text())
+    for cid in builtin_profiles(): check_png(bundled_catalog_icon_path(cid))
+    with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'XDG_DATA_HOME':str(Path(tmp)/'xdg-data')}):
+        base=Path(tmp); logs=base/'xdg-data/suite-pythoine/logs/zip-validation'; apps=base/'apps'
+        good=fixture(); key='suite-pythoine-component.json'
+        count=0
+        def attempt(label, files=None, rule=None, *, mutate=None, wrapper='', compression=zipfile.ZIP_DEFLATED, raw=None, suffix='.zip'):
+            nonlocal count
+            path=base/(label+suffix)
+            if raw is not None: path.write_bytes(raw)
+            else: archive(path, files if files is not None else good,wrapper,compression)
+            if mutate: mutate(path)
+            before=set(logs.glob('*.json'))
+            try: info=inspect_editor_zip(path, ingestion=label)
+            except InstallError as exc:
+                if rule is None: raise
+                assert rule in str(exc), (label, rule, str(exc))
+                info=None
+            else: assert rule is None, (label,'unexpected acceptance')
+            new=set(logs.glob('*.json'))-before
+            assert len(new)==1, (label,new)
+            record=json.loads(new.pop().read_text()); assert record['decision']==('REJECTED' if rule else 'ACCEPTED')
+            assert all(record['checks'][f'{r:02d}']['status']=='DEFERRED' for r in DEFERRED)
+            assert len(record['checks']) == 50
+            assert all(v['status'] in ('PASS','FAIL','ERROR','DEFERRED') and v['reason'] for v in record['checks'].values())
+            if rule is None:
+                assert all(record['checks'][f'{r:02d}']['status']=='PASS' for r in range(1,47) if r not in DEFERRED)
+                assert info.editor_id=='nuxpad' and info.publisher_id=='brunonlinespace' and info.version=='2.4.0'
+            count+=1
+            return path,info
+        def edited(**updates):
+            files=good.copy(); data=json.loads(files[key]); data.update(updates); files[key]=json.dumps(data).encode(); return files
+        def missing(name): return {k:v for k,v in good.items() if k!=name}
+        def renamed(old,new): return {new if k==old else k:v for k,v in good.items()}
+        attempt('flat')
+        valid,info=attempt('Sheepy-Pad-99.0',wrapper='arbitrary-outer-name/')
+        attempt('manifest-absent')
+        attempt('manifest-invalid',good|{'nuxpad2/SOURCE_MANIFEST.sha256':b'nonsense'})
+        attempt('bzip2-deferred',compression=zipfile.ZIP_BZIP2)
+        attempt('lzma-deferred',compression=zipfile.ZIP_LZMA)
+        attempt('root-license',renamed('nuxpad2/LICENSE','LICENSE'))
+        attempt('toml',renamed('nuxpad2/requirements.txt','pyproject.toml'))
+        attempt('root-deps',renamed('nuxpad2/requirements.txt','requirements.txt'))
+        attempt('no-json',missing(key),'01')
+        attempt('wrong-json',renamed(key,'editor.json'),'02')
+        attempt('case-json',renamed(key,'Suite-pythoine-component.json'),'02')
+        attempt('extra-json',good|{'other.JSON':b'{}'},'01')
+        attempt('malformed-json',good|{key:b'{'},'02')
+        attempt('duplicate-json-key',good|{key:b'{"id":"nuxpad","id":"sheepy-pad"}'},'02')
+        attempt('json-list',good|{key:b'[]'},'02')
+        attempt('no-main',missing('main.py'),'05')
+        attempt('wrong-main',renamed('main.py','Main.py'),'06')
+        attempt('extra-python',good|{'other.py':b''},'05')
+        attempt('no-dir',{k:v for k,v in good.items() if '/' not in k},'03')
+        attempt('second-dir',good|{'extra/file':b''},'03')
+        attempt('empty-extra-dir',good|{'extra/':b''},'03')
+        attempt('wrong-dir',{k.replace('nuxpad2/','timblee_pad/'):v for k,v in good.items()},'04')
+        for field,rule in [('publisher_id','08'),('component_kind','10'),('id','13'),('version','15')]:
+            f=good.copy(); data=json.loads(f[key]);del data[field];f[key]=json.dumps(data).encode();attempt('missing-'+field,f,rule)
+        attempt('wrong-publisher',edited(publisher_id='someone'),'09')
+        attempt('publisher-case',edited(publisher_id='Brunonlinespace'),'09')
+        attempt('publisher-alias',edited(publisher_id=None,publisher='brunonlinespace'),'08')
+        attempt('wrong-kind',edited(component_kind='hub'),'11')
+        attempt('contradict-kind',edited(component_kind='reader'),'12')
+        attempt('unknown-id',edited(id='unknown'),'14')
+        attempt('alias-id',edited(id='nuxpad2'),'14')
+        attempt('case-id',edited(id='Nuxpad'),'14')
+        attempt('wrong-version',edited(version='some version'),'15')
+        attempt('numeric-version',edited(version=24),'15')
+        attempt('mismatched-map',edited(id='maqaronypad'),'04')
+        attempt('no-readme',missing('README.md'),'22')
+        attempt('wrong-readme',renamed('README.md','readme.md'),'23')
+        attempt('incidental-version',good|{'README.md':b'Previously 2.4.0\n'},'24')
+        attempt('wrong-readme-release',good|{'README.md':b'Current release: **2.4.1**\n'},'25')
+        attempt('duplicate-release',good|{'README.md':b'Current release: 2.4.0\nCurrent release: 2.4.0\n'},'24')
+        attempt('no-license',missing('nuxpad2/LICENSE'),'26')
+        attempt('wrong-license-name',renamed('nuxpad2/LICENSE','nuxpad2/LICENSE.txt'),'26')
+        attempt('wrong-license-text',good|{'nuxpad2/LICENSE':b'GPLv3'},'28')
+        attempt('misplaced-license',renamed('nuxpad2/LICENSE','nuxpad2/docs/LICENSE'),'26')
+        attempt('extra-misplaced-license',good|{'nuxpad2/docs/LICENSE':good['nuxpad2/LICENSE']},'29')
+        attempt('no-deps',missing('nuxpad2/requirements.txt'),'30')
+        attempt('both-deps',good|{'pyproject.toml':b''},'33')
+        attempt('duplicate-deps',good|{'requirements.txt':b''},'34')
+        attempt('misplaced-deps',renamed('nuxpad2/requirements.txt','nuxpad2/docs/requirements.txt'),'31')
+        attempt('case-deps',renamed('nuxpad2/requirements.txt','Requirements.txt'),'32')
+        attempt('wrong-format',raw=b'not a ZIP',rule='F03')
+        attempt('wrong-suffix',suffix='.rar',rule='F01')
+        attempt('oversize',raw=b'\0'*10_000_001,rule='45')
+        attempt('traversal',good|{'../outside':b''},'Unsafe archive path')
+        attempt('sheepy-renamed',{'main.py':b'from sheepy_pad import app','nuxpad2/__init__.py':b'APP_VERSION="0.5.1"'},'01')
+        attempt('timblee-empty',{'main.py':b'','timblee-pad/__init__.py':b'APP_VERSION="0.5.1000"','timblee-pad/assets/icons/qrawlina.png':b''},'01')
+        # Every mapped application is exercised with a matching structure and
+        # catalogue-declared kind. Synthetic fixtures do not prove real package compliance.
+        assert set(EXPECTED_PACKAGE_DIRECTORIES) == set(builtin_profiles()) - {'suite-pythoine','linspectacles'}
+        expected_mappings = {
+            'nuxpad':'nuxpad2', 'sheepy-pad':'sheepy_pad', 'timblee-pad':'timblee_pad',
+            'texdillopad':'texdillopad', 'portadesk':'portadesk', 'brunonlinespace':'brunonlinespace',
+            'beespector':'beespector', 'maqaronypad':'maqarony_pad', 'portapad':'portapad',
+            'qrawlina':'qrawlina', 'riqatonypad':'riqatony_pad', 'youlina':'youlina',
+            'jsts-pad':'jsts-pad', 'qapytupad':'qapytupad', 'maqaronydesk':'maqarony_desk',
+            'riqatonydesk':'riqatony_desk', 'sbooqydoo':'sbooqydoo', 'gitten':'gitten',
+            'python-lair':'python_lair2', 'store-pythoine':'store_pythoine',
+        }
+        assert EXPECTED_PACKAGE_DIRECTORIES == expected_mappings
+        for cid, directory in expected_mappings.items():
+            f = {k.replace('nuxpad2/',directory+'/'):v for k,v in good.items()}
+            f[key] = json.dumps({'id':cid,'publisher_id':'brunonlinespace','component_kind':builtin_profiles()[cid]['component_kind'],'version':'2.4.0'}).encode()
+            path=archive(base/('mapping-'+cid+'.zip'),f)
+            accepted=validate_application_zip(path)
+            assert accepted.manifest['id']==cid
+            bad={k.replace(directory+'/', 'wrong_package/'):v for k,v in f.items()}
+            attempt('bad-mapping-'+cid,bad,'04')
+        # LinSpectacles has no new mapping or exception: existing behaviour retained.
+        f={k.replace('nuxpad2/','linspectacles/'):v for k,v in good.items()}
+        f[key]=json.dumps({'id':'linspectacles','publisher_id':'brunonlinespace','component_kind':'extension','version':'2.4.0'}).encode()
+        attempt('linspectacles-unchanged',f,'04')
+        # Multiple independent violations must be evaluated together.
+        f=edited(publisher_id='other',component_kind='reader')
+        f['README.md']=b'Current release: 9.9.9\n'
+        f['nuxpad2/LICENSE']=b'not GPLv3'
+        del f['nuxpad2/requirements.txt']
+        f={k.replace('nuxpad2/','wrong_package/'):v for k,v in f.items()}
+        path=archive(base/'multi-error.zip',f)
+        before=set(logs.glob('*.json'))
+        try: validate_application_zip(path)
+        except InstallError: pass
+        else: raise AssertionError('Multi-error package accepted')
+        records=set(logs.glob('*.json'))-before; assert len(records)==1
+        record=json.loads(records.pop().read_text())
+        for rule in ('04','09','12','25','28','30','34'):
+            assert record['checks'][rule]['status']=='FAIL', (rule,record['checks'][rule])
+        assert record['checks']['24']['status']=='PASS'
+        assert record['checks']['26']['status']=='PASS'
+        # Unreadable metadata must not prevent independent checks.
+        path=archive(base/'bad-json-independent.zip',good|{key:b'{','README.md':b'No release','nuxpad2/LICENSE':b'wrong'})
+        before=set(logs.glob('*.json'))
+        try: validate_application_zip(path)
+        except InstallError: pass
+        else: raise AssertionError('Malformed manifest accepted')
+        record=json.loads((set(logs.glob('*.json'))-before).pop().read_text())
+        assert record['checks']['02']['status']=='FAIL'
+        assert record['checks']['08']['status']=='ERROR'
+        assert record['checks']['24']['status']=='FAIL'
+        assert record['checks']['28']['status']=='FAIL'
+        assert record['checks']['30']['status']=='PASS'
+        # Required evidence cannot be silently lost.
+        with patch('suite_pythoine.zip_acceptance._write_record',side_effect=OSError('read-only data directory')):
+            try: validate_application_zip(valid)
+            except ZipAcceptanceError as exc: assert 'could not be persisted' in str(exc)
+            else: raise AssertionError('Accepted without persistent record')
+        print('PASS: 20 exact mapping acceptances and 20 mismatched-directory rejections; LinSpectacles unchanged; exhaustive multi-failure and unreadable-metadata logs')
+        # Direct import and Store bridge cannot evade the contract.
+        invalid=base/'no-json.zip'
+        for fn in (lambda: import_zip(invalid,apps),lambda: inspect_package(invalid)):
+            try: fn()
+            except InstallError: pass
+            else: raise AssertionError('Bypass accepted')
+        assert not apps.exists()
+        assert inspect_package(valid)['component_id']=='nuxpad'
+        target=apps/'Nuxpad'/'2.4.0'/'Portable'
+        installed,entry,retained,_=install_portable_with_recovery(valid,target,editors_root=apps,editor_id='nuxpad',name='Nuxpad',version='2.4.0',expected_sha256=info.archive_sha256,python_executable=sys.executable)
+        assert installed==target and entry.editor_id=='nuxpad' and entry.source_version=='2.4.0'
+        assert retained.read_bytes()==valid.read_bytes()
+        before={str(p.relative_to(apps)):p.read_bytes() for p in apps.rglob('*') if p.is_file()}
+        for incoming,digest in [(invalid,hashlib.sha256(invalid.read_bytes()).hexdigest()),(valid,'0'*64)]:
+            try: install_portable_with_recovery(incoming,target,editors_root=apps,editor_id='nuxpad',name='Nuxpad',version='2.4.0',expected_sha256=digest,python_executable=sys.executable)
+            except InstallError: pass
+            else: raise AssertionError('Invalid or changed ZIP accepted')
+            assert before=={str(p.relative_to(apps)):p.read_bytes() for p in apps.rglob('*') if p.is_file()}
+        restore_portable_from_recovery(retained.parent,target,editors_root=apps,expected_editor_id='nuxpad',expected_version='2.4.0',python_executable=sys.executable)
+        assert (target/'main.py').read_bytes()==good['main.py']
+        print(f'PASS: {count} ZIP inspection cases, including deferred-rule acceptance and logged rejections; direct import/Store bridge, transaction rejection and Recovery restoration')
+    missing=set(builtin_profiles())-{'suite-pythoine'}-set(EXPECTED_PACKAGE_DIRECTORIES)
+    assert missing == {'linspectacles'}
+    print('NOTE: LinSpectacles intentionally remains unmapped as in 1.2.4')
+    print('NOTE: host Qt entrypoint testing, complete real application corpus and full AppImage format qualification outstanding')
+
+
+if __name__=='__main__': run()

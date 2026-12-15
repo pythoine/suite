@@ -117,7 +117,7 @@ def build_migration_plan(
 
     for folder in _legacy_portable_folders(legacy):
         # Do not interpret the new application/version hierarchy as legacy.
-        if root == legacy and not ((folder / "main.py").is_file() or (folder / "editor.json").is_file() or (folder / "suite-pythoine.json").is_file()):
+        if root == legacy and not ((folder / "main.py").is_file() or (folder / "editor.json").is_file() or (folder / "suite-pythoine-component.json").is_file()):
             continue
         try:
             editor = inspect_editor_root(folder, config=config, installed_dir=root, python_executable=python_executable)

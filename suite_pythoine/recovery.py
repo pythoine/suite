@@ -17,7 +17,7 @@ from .installer import (
     validate_zip,
 )
 from .registry import EditorEntry, inspect_editor_root
-from .storage_layout import is_within
+from .storage_layout import is_within, application_folder_name
 
 RECOVERY_ARCHIVE_NAME = "original-source.zip"
 RECOVERY_METADATA_NAME = "recovery.json"
@@ -104,7 +104,7 @@ def validate_recovery_archive(
     actual_sha = sha256_file(info.archive_path).casefold()
     if actual_sha != info.sha256 and not allow_checksum_mismatch:
         raise InstallError("The retained Recovery ZIP no longer matches its recorded SHA-256.")
-    inspection = inspect_editor_zip(info.archive_path, python_executable=python_executable)
+    inspection = inspect_editor_zip(info.archive_path, python_executable=python_executable, ingestion="Recovery validation")
     inspected_version = inspection.version or inspection.builder_version or ""
     if inspection.editor_id.casefold() != info.editor_id.casefold():
         raise InstallError(
@@ -156,11 +156,14 @@ def prepare_portable_restore_staging(
     target.parent.mkdir(parents=True, exist_ok=True)
     staged = target.parent / f".{target.name}.self-restore-staging-{uuid.uuid4().hex[:10]}"
     try:
-        members = validate_zip(info.archive_path)
-        root_parts = archive_editor_root_parts(members)
-        extract_editor_zip_to_staging(info.archive_path, staged, members=members, root_parts=root_parts)
+        from .zip_acceptance import validate_application_zip
+        accepted = validate_application_zip(info.archive_path, ingestion="Recovery extraction",
+            expected_sha256=_inspection.archive_sha256, expected_id=expected_editor_id, expected_version=expected_version)
+        extract_editor_zip_to_staging(accepted.stream(), staged, members=accepted.members, root_parts=accepted.root_parts)
+        if sha256_file(info.archive_path) != accepted.digest:
+            raise InstallError("Recovery ZIP changed during extraction")
         restored = inspect_editor_root(
-            staged, config=config, installed_dir=installed_dir, python_executable=python_executable,
+            staged, config=config, installed_dir=installed_dir, python_executable=python_executable, strict_zip=True,
         )
         if restored.editor_id.casefold() != expected_editor_id.casefold():
             raise InstallError(
@@ -226,16 +229,19 @@ def restore_portable_from_recovery(
     backup = target.parent / f".{target.name}.recovery-backup-{token}"
     try:
         progress("extract", str(staged))
-        members = validate_zip(info.archive_path)
-        root_parts = archive_editor_root_parts(members)
-        extract_editor_zip_to_staging(info.archive_path, staged, members=members, root_parts=root_parts)
+        from .zip_acceptance import validate_application_zip
+        accepted = validate_application_zip(info.archive_path, ingestion="Recovery extraction",
+            expected_sha256=_inspection.archive_sha256, expected_id=expected_editor_id, expected_version=expected_version)
+        extract_editor_zip_to_staging(accepted.stream(), staged, members=accepted.members, root_parts=accepted.root_parts)
+        if sha256_file(info.archive_path) != accepted.digest:
+            raise InstallError("Recovery ZIP changed during extraction")
 
         progress("verify", "verifying recovered Portable identity")
         restored = inspect_editor_root(
             staged,
             config=config,
             installed_dir=installed_dir,
-            python_executable=python_executable,
+            python_executable=python_executable, strict_zip=True,
         )
         if restored.editor_id.casefold() != expected_editor_id.casefold():
             raise InstallError(
@@ -272,7 +278,7 @@ def restore_portable_from_recovery(
         target,
         config=config,
         installed_dir=installed_dir,
-        python_executable=python_executable,
+        python_executable=python_executable, strict_zip=True,
     )
     return target, final
 
@@ -358,11 +364,16 @@ def retain_recovery_archive(
     return recovery / RECOVERY_ARCHIVE_NAME, recovery / RECOVERY_METADATA_NAME
 
 
+from .zip_attempt import journal_transaction
+
+
+@journal_transaction
 def install_portable_with_recovery(
     source_zip: Path, portable_dir: Path, *, editors_root: Path,
     editor_id: str, name: str, version: str, expected_sha256: str,
     config: dict | None = None, installed_dir: Path | None = None,
     python_executable: str | None = None,
+    attempt=None,
 ) -> tuple[Path, EditorEntry, Path, Path]:
     """Replace Portable AND original Recovery archive as one recoverable step.
 
@@ -388,8 +399,13 @@ def install_portable_with_recovery(
     if rec.is_symlink() or (rec.exists() and not rec.is_dir()):
         raise InstallError('Recovery path is unsafe')
     source = source_zip.expanduser().resolve(strict=False)
-    if sha256_file(source).casefold() != expected_sha256.casefold():
-        raise InstallError('Source ZIP changed after validation')
+    from .zip_acceptance import validate_application_zip
+    accepted = validate_application_zip(source, ingestion="Installation transaction", expected_sha256=expected_sha256,
+        expected_id=editor_id, expected_version=version, attempt=attempt)
+    if accepted.profile['name'] != name:
+        raise InstallError('Installation target name differs from catalogue')
+    if folder.parent.name != application_folder_name(name):
+        raise InstallError('Installation target directory differs from declared ID')
     token = uuid.uuid4().hex[:12]
     old_p = folder / ('.Portable.reinstall-backup-' + token)
     old_r = folder / ('.Recovery.reinstall-backup-' + token)
@@ -400,11 +416,11 @@ def install_portable_with_recovery(
             os.replace(target, old_p); old_p_moved = True
         if rec.exists():
             os.replace(rec, old_r); old_r_moved = True
-        imported = import_zip(source, base, replace_existing=False, destination=target)
+        imported = import_zip(source, base, replace_existing=False, destination=target, expected_sha256=accepted.digest, attempt=attempt)
         installed = True
         checked = inspect_editor_root(imported, config=config, installed_dir=installed_dir,
-                                      python_executable=python_executable)
-        if (checked.editor_id != editor_id or str(checked.source_version or '').casefold() != version.casefold()
+                                      python_executable=python_executable, strict_zip=True)
+        if (checked.editor_id != editor_id or checked.publisher_id != 'brunonlinespace' or checked.source_version != version
                 or not checked.portable_command):
             raise InstallError('Installed Portable identity/version/entry point does not match the inspected archive')
         archive, metadata = retain_recovery_archive(source, rec,

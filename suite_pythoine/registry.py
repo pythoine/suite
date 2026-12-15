@@ -17,7 +17,7 @@ from .storage_layout import (
     application_folder_name, is_within, iter_portable_roots, version_folder_name,
 )
 
-MANIFEST_NAMES = ("suite-pythoine-component.json", "suite-pythoine-extension.json", "suite-pythoine.json", "editor.json")
+MANIFEST_NAMES = ("suite-pythoine-component.json", "suite-pythoine-extension.json", "editor.json")
 SCAN_IGNORED_DIRS = frozenset({".git", ".hg", ".svn", "__pycache__", ".venv", "venv", "node_modules", "build", "dist"})
 
 def builtin_profiles() -> dict[str, dict]:
@@ -607,6 +607,7 @@ def inspect_editor_root(
     config: dict | None = None,
     installed_dir: Path | None = None,
     python_executable: str | None = None,
+    strict_zip: bool = False,
 ) -> EditorEntry:
     """Inspect one portable editor root without importing or executing it.
 
@@ -616,14 +617,41 @@ def inspect_editor_root(
     config = config if isinstance(config, dict) else {}
     installed_dir = (installed_dir or (folder.parent / ".suite-no-installed")).expanduser().resolve(strict=False)
     overrides = config.get("editor_overrides", {}) if isinstance(config, dict) else {}
-    manifest, manifest_path = _read_manifest(folder)
-    editor_id, profile = _profile_for(folder, manifest)
+    if strict_zip:
+        from .zip_acceptance import MANIFEST_NAME, VERSION, EXPECTED_PACKAGE_DIRECTORIES, identity_filename, allowed_kind
+        json_files = [p for p in folder.iterdir() if p.suffix.casefold() == '.json' and not p.is_dir()]
+        if len(json_files) != 1 or json_files[0].name != MANIFEST_NAME:
+            raise UnknownComponentError("Required exact ZIP identity manifest missing or ambiguous after extraction")
+        manifest_path = json_files[0]
+        manifest = _read_json_manifest(manifest_path)
+        if not manifest:
+            raise UnknownComponentError("Required ZIP identity manifest missing after extraction")
+        editor_id = manifest.get("id")
+        profiles = builtin_profiles()
+        if not isinstance(editor_id, str) or editor_id not in profiles:
+            raise UnknownComponentError("Extracted ZIP ID is not an exact catalogue ID")
+        profile = profiles[editor_id]
+        expected = EXPECTED_PACKAGE_DIRECTORIES.get(editor_id)
+        dirs = {p.name for p in folder.iterdir() if p.is_dir()}
+        if (not expected or dirs != {expected} or (folder / expected).is_symlink()
+                or manifest.get("publisher_id") != "brunonlinespace"
+                or manifest_path.name != identity_filename(editor_id)
+                or not allowed_kind(editor_id, manifest.get("component_kind"))
+                or manifest.get("component_kind") != profile["component_kind"]
+                or not isinstance(manifest.get("version"), str)
+                or not VERSION.fullmatch(manifest["version"])
+                or not (folder / "main.py").is_file()
+                or (folder / "main.py").is_symlink()):
+            raise UnknownComponentError("Extracted ZIP identity or directory contract failed")
+    else:
+        manifest, manifest_path = _read_manifest(folder)
+        editor_id, profile = _profile_for(folder, manifest)
     override = overrides.get(editor_id, {}) if isinstance(overrides, dict) else {}
     if not isinstance(override, dict):
         override = {}
 
     name = str(override.get("name") or manifest.get("name") or profile.get("name") or folder.name)
-    name = canonical_display_name(editor_id, name)
+    name = canonical_display_name(editor_id, profile["name"] if strict_zip else name)
     publisher_id = str(
         manifest.get("publisher_id")
         or manifest.get("publisher")
@@ -637,8 +665,8 @@ def inspect_editor_root(
     if not isinstance(ext_source, (list, tuple)):
         ext_source = ()
     extensions = tuple(dict.fromkeys(filter(None, (normalize_extension(str(x)) for x in ext_source))))
-    source_version = detect_source_version(folder, manifest)
-    portable = _find_portable_command(folder, manifest, python_executable)
+    source_version = manifest["version"] if strict_zip else detect_source_version(folder, manifest)
+    portable = ((python_executable, str((folder / "main.py").resolve())) if python_executable else None) if strict_zip else _find_portable_command(folder, manifest, python_executable)
 
     managed = get_managed_installation(config, editor_id, source_version) if source_version else get_managed_installation(config, editor_id)
     managed_path = None
@@ -680,7 +708,7 @@ def inspect_editor_root(
         installed_command=installed,
         launch_mode=launch_mode,
         description=description,
-        icon=_find_icon(folder, manifest, editor_id=editor_id, app_name=name),
+        icon=(folder / manifest["icon"]).resolve() if strict_zip else _find_icon(folder, manifest, editor_id=editor_id, app_name=name),
         manifest_path=manifest_path,
         modified=modified,
         source_version=source_version,
@@ -960,7 +988,7 @@ def discover_editors(
     for folder in direct:
         if folder.resolve(strict=False) in managed_portable_paths:
             continue
-        if (folder / "main.py").is_file() or (folder / "editor.json").is_file() or (folder / "suite-pythoine.json").is_file():
+        if (folder / "main.py").is_file() or (folder / "editor.json").is_file() or (folder / "suite-pythoine-component.json").is_file():
             try:
                 portable_entries.append(
                     inspect_editor_root(folder, config=config, installed_dir=installed_dir, python_executable=python_executable)

@@ -83,7 +83,7 @@ def archive_editor_root_parts(members: list[zipfile.ZipInfo]) -> tuple[str, ...]
 
     # Root-level launchers/manifests mean the archive itself is the editor root.
     root_names = {path.as_posix().casefold() for path in files if len(path.parts) == 1}
-    if root_names & {"main.py", "editor.json", "suite-pythoine.json"}:
+    if root_names & {"main.py", "editor.json", "suite-pythoine-component.json"}:
         return ()
 
     # The canonical Pad archives all have one enclosing source folder. Prefer it
@@ -97,7 +97,7 @@ def archive_editor_root_parts(members: list[zipfile.ZipInfo]) -> tuple[str, ...]
     # material: locate a unique shallow main.py or manifest parent.
     candidates: set[tuple[str, ...]] = set()
     for path in files:
-        if path.name.casefold() in {"main.py", "editor.json", "suite-pythoine.json"} and len(path.parts) <= 3:
+        if path.name.casefold() in {"main.py", "editor.json", "suite-pythoine-component.json"} and len(path.parts) <= 3:
             candidates.add(tuple(path.parts[:-1]))
     if len(candidates) == 1:
         return next(iter(candidates))
@@ -303,7 +303,7 @@ def locate_editor_root(extracted: Path) -> Path:
         for path in direct_children
         if (path / "main.py").is_file()
         or (path / "editor.json").is_file()
-        or (path / "suite-pythoine.json").is_file()
+        or (path / "suite-pythoine-component.json").is_file()
     ]
     if len(viable) == 1:
         return viable[0]
@@ -315,12 +315,18 @@ def locate_editor_root(extracted: Path) -> Path:
     raise InstallError("Could not identify a single portable editor root. Expected main.py or an editor manifest.")
 
 
+from .zip_attempt import journal_transaction
+
+
+@journal_transaction
 def import_zip(
     zip_path: Path,
     my_editors_dir: Path,
     replace_existing: bool = False,
     *,
     destination: Path | None = None,
+    expected_sha256: str | None = None,
+    attempt=None,
 ) -> Path:
     """Extract one editor root directly into a sibling staging directory.
 
@@ -330,8 +336,9 @@ def import_zip(
     """
     zip_path = zip_path.expanduser().resolve(strict=False)
     my_editors_dir = my_editors_dir.expanduser().resolve(strict=False)
-    members = validate_zip(zip_path)
-    root_parts = archive_editor_root_parts(members)
+    from .zip_acceptance import validate_application_zip
+    accepted = validate_application_zip(zip_path, ingestion="Portable extraction", expected_sha256=expected_sha256, attempt=attempt)
+    members, root_parts = accepted.members, accepted.root_parts
     source_name = root_parts[-1] if root_parts else zip_path.stem
     target = destination.expanduser().resolve(strict=False) if destination is not None else (my_editors_dir / source_name).resolve(strict=False)
     if not is_within(target, my_editors_dir):
@@ -339,7 +346,7 @@ def import_zip(
     if target.exists() and not replace_existing:
         raise FileExistsError(target)
 
-    preflight_archive_install(zip_path, target, members=members)
+    preflight_archive_install(accepted.stream(), target, members=members)
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
@@ -348,7 +355,9 @@ def import_zip(
     staged = target.parent / f".{target.name}.importing-{token}"
     backup = target.parent / f".{target.name}.backup-{token}"
     try:
-        extract_editor_zip_to_staging(zip_path, staged, members=members, root_parts=root_parts)
+        extract_editor_zip_to_staging(accepted.stream(), staged, members=members, root_parts=root_parts)
+        if sha256_file(zip_path) != accepted.digest:
+            raise InstallError("ZIP changed during extraction")
         if target.exists():
             os.replace(target, backup)
         os.replace(staged, target)

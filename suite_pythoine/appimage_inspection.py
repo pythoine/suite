@@ -45,6 +45,8 @@ def _elf_architecture(path: Path) -> str:
         raise InstallError(f"Could not read AppImage: {exc}") from exc
     if len(header) < 20 or header[:4] != b"\x7fELF":
         raise InstallError("The selected file is not an ELF AppImage executable.")
+    if header[8:11] not in (b"AI\x01", b"AI\x02"):
+        raise InstallError("The selected ELF file lacks the AppImage format marker.")
     data_encoding = header[5] if len(header) > 5 else 1
     endian = ">" if data_encoding == 2 else "<"
     machine = struct.unpack(endian + "H", header[18:20])[0]

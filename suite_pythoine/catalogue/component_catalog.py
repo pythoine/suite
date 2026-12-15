@@ -26,6 +26,8 @@ _BUNDLED_CATALOG_ICONS = {
     "sheepy-pad": "sheepy-pad.png",
     "timblee-pad": "timblee-pad.png",
     "jsts-pad": "jsts-pad.png",
+    "dodo-pad": "dodo-pad.png",
+    "abskwondo": "abskwondo.png",
     "maqaronypad": "maqaronypad.png",
     "riqatonypad": "riqatonypad.png",
     "maqaronydesk": "maqaronydesk.png",
@@ -33,7 +35,7 @@ _BUNDLED_CATALOG_ICONS = {
     "python-lair": "python-lair.png",
     "beespector": "beespector.png",
     "nuxpad": "nuxpad.png",
-    "texdillopad": "texdillopad.png",
+    "texdillo-pad": "texdillo-pad.png",
     "linspectacles": "linspectacles.png",
     "qrawlina": "qrawlina.png",
     "youlina": "youlina.png",
@@ -139,7 +141,7 @@ def load_catalog(path: Path | None = None) -> dict[str, ComponentProfile]:
         raise ValueError("Component catalogue does not contain a components list.")
     result: dict[str, ComponentProfile] = {}
     replaced_ids: set[str] = set()
-    retired_replacements = {"texypad": "texdillopad", "crawlindo": "qrawlina",
+    retired_replacements = {"texypad": "texdillo-pad", "texdillopad": "texdillo-pad", "crawlindo": "qrawlina",
                             "youlindo": "youlina", "sbookypad": "sbooqydoo",
                             "kapitulindo": "qapytupad"}
     bundled_repositories = {row["id"]: row.get("repository")
@@ -170,7 +172,7 @@ def load_catalog(path: Path | None = None) -> dict[str, ComponentProfile]:
         # A stale higher-revision catalogue must not restore old repository
         # destinations for the known, explicitly moved products.
         if component_id in bundled_repositories and (
-            component_id == "texdillopad" or not repository
+            component_id in {"texdillo-pad", "brunonlinespace"} or not repository
             or repository.split("/", 1)[0] in {"brunonlinespace", "suite-pythoine"}
             or (component_id == "suite-pythoine" and repository == "pythoine/suite-pythoine")
             or (component_id == "store-pythoine" and repository == "pythoine/store-pythoine")

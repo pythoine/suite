@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import (
 from ...catalogue.component_policy import can_create_document, can_open_document, component_kind
 from ...catalogue.component_catalog import profile_for_id
 from .dashboard_model import filter_and_sort_editors
+from .organisation_model import ALPHABETICAL, COMPONENT_TYPE, normalize_organisation_mode, organise_applications
 from ...perf_trace import trace_counter, trace_span
 from ...registry import EditorEntry
 
@@ -432,6 +433,8 @@ class EditorDashboard(QWidget):
         self._components: list[EditorEntry] = []
         self._view_mode = "list"
         self._sort_mode = "title_az"
+        self._organisation_mode = COMPONENT_TYPE
+        self._custom_organisation = None
         self._show_icons = True
 
         root = QVBoxLayout(self)
@@ -448,7 +451,7 @@ class EditorDashboard(QWidget):
             hero_row.addWidget(emblem, 0, Qt.AlignmentFlag.AlignTop)
         hero_copy = QVBoxLayout()
         hero_copy.setSpacing(4)
-        eyebrow = QLabel("APPLICATION WORKSPACE", hero)
+        eyebrow = QLabel("APPLICATION DASHBOARD", hero)
         eyebrow_font = eyebrow.font()
         eyebrow_font.setBold(True)
         eyebrow_font.setPointSize(max(8, eyebrow_font.pointSize() - 2))
@@ -487,6 +490,7 @@ class EditorDashboard(QWidget):
         controls.addWidget(self.search, 1)
 
         self.sort = QComboBox()
+        self.sort.setPlaceholderText("Manual order")
         self.sort.addItem("Title (A–Z)", "title_az")
         self.sort.addItem("Title (Z–A)", "title_za")
         self.sort.addItem("Recently Changed", "modified")
@@ -562,14 +566,35 @@ class EditorDashboard(QWidget):
         self._apply()
 
     def set_sort_mode(self, mode: str) -> None:
-        index = self.sort.findData(mode)
-        if index < 0:
-            index = self.sort.findData("title_az")
-        self.sort.blockSignals(True)
-        self.sort.setCurrentIndex(max(0, index))
-        self.sort.blockSignals(False)
-        self._sort_mode = str(self.sort.currentData())
+        self._sort_mode = mode if self.sort.findData(mode) >= 0 else "title_az"
+        self._sync_sort_control()
         self._apply()
+
+    def sort_mode(self) -> str:
+        """Saved technical-mode sort, not the temporarily enforced order."""
+        return self._sort_mode
+
+    def _sync_sort_control(self) -> None:
+        alphabetical = self._organisation_mode != COMPONENT_TYPE
+        previous = self.sort.blockSignals(True)
+        try:
+            self.sort.setCurrentIndex(-1 if self._organisation_mode == "custom" else self.sort.findData("title_az" if alphabetical else self._sort_mode))
+            self.sort.setEnabled(not alphabetical)
+        finally:
+            self.sort.blockSignals(previous)
+
+    def set_organisation_mode(self, mode: str) -> None:
+        mode = normalize_organisation_mode(mode)
+        if mode == self._organisation_mode:
+            return
+        self._organisation_mode = mode
+        self._sync_sort_control()
+        self._apply()
+
+    def set_custom_organisation(self, layout, *, render=True) -> None:
+        self._custom_organisation = layout
+        if render and self._organisation_mode == "custom":
+            self._apply()
 
     def set_view_mode(self, mode: str) -> None:
         self._view_mode = "grid" if mode == "grid" else "list"
@@ -599,6 +624,9 @@ class EditorDashboard(QWidget):
         self.search_changed.emit(text)
 
     def _sort_now(self, _index: int) -> None:
+        if self._organisation_mode != COMPONENT_TYPE:
+            self._sync_sort_control()
+            return
         self._sort_mode = str(self.sort.currentData())
         self._apply()
         self.sort_changed.emit(self._sort_mode)
@@ -612,33 +640,25 @@ class EditorDashboard(QWidget):
     @staticmethod
     def _heading(text: str, parent: QWidget) -> QLabel:
         heading = QLabel(text, parent)
+        heading.setTextFormat(Qt.TextFormat.PlainText)
         font = heading.font()
         font.setBold(True)
         font.setPointSize(max(font.pointSize() + 2, 11))
         heading.setFont(font)
         return heading
 
-    @staticmethod
-    def _groups(components: list[EditorEntry]) -> tuple[tuple[str, list[EditorEntry]], ...]:
-        editors = [item for item in components if component_kind(item) == "editor"]
-        readers = [item for item in components if component_kind(item) == "reader"]
-        extensions = [item for item in components if component_kind(item) == "extension"]
-        groups = []
-        if editors:
-            groups.append(("Editors", editors))
-        if readers:
-            groups.append(("Readers", readers))
-        if extensions:
-            groups.append(("Extensions", extensions))
-        return tuple(groups)
+    def _groups(self, components: list[EditorEntry]):
+        return organise_applications(components, self._organisation_mode, self._custom_organisation,
+                                     inventory=self._components)
 
     def _new_list_body(self, components: list[EditorEntry]) -> QWidget:
         body = QWidget()
         layout = QVBoxLayout(body)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(10)
-        for group_name, members in self._groups(components):
-            layout.addWidget(self._heading(group_name, body))
+        for group in self._groups(components):
+            members = group.members
+            layout.addWidget(self._heading(group.label, body))
             for component in members:
                 card = EditorCard(component, grid=False, show_icon=self._show_icons, parent=body)
                 self._wire_card(card)
@@ -652,8 +672,9 @@ class EditorDashboard(QWidget):
         layout = QVBoxLayout(body)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(10)
-        for group_name, members in self._groups(components):
-            layout.addWidget(self._heading(group_name, body))
+        for group in self._groups(components):
+            members = group.members
+            layout.addWidget(self._heading(group.label, body))
             flow_host = FlowContainer(body)
             for component in members:
                 card = EditorCard(component, grid=True, show_icon=self._show_icons, parent=flow_host)
@@ -684,7 +705,8 @@ class EditorDashboard(QWidget):
         self._swap_scroll_widget(self.grid_scroll, grid_body)
 
     def _apply(self) -> None:
-        matched = filter_and_sort_editors(self._components, self.search.text(), self._sort_mode)
+        effective_sort = "title_az" if self._organisation_mode == ALPHABETICAL else self._sort_mode
+        matched = filter_and_sort_editors(self._components, self.search.text(), effective_sort)
         self._replace_card_bodies(matched)
         total = len(self._components)
         editor_count = sum(1 for item in self._components if component_kind(item) == "editor")

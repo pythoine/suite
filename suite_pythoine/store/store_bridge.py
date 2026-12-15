@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 import shlex
 import shutil
@@ -19,6 +20,7 @@ from ..storage_layout import editors_root_default
 from ..catalogue.component_catalog import COMPONENT_PROFILES
 
 STORE_PROTOCOL_VERSION = 2
+DEVELOPER_INSTALL_PROTOCOL_VERSION = 1
 CONTROL_BRIDGE_NAME = "suite-pythoine"
 DESKTOP_ID = "io.github.brunonlinespace.suite-pythoine"
 
@@ -141,7 +143,7 @@ def inspect_package(package: str | Path) -> dict:
         raise InstallError(f"Package not found: {path}")
     suffix = path.suffix.casefold()
     if suffix == ".zip":
-        inspection = inspect_editor_zip(path, python_executable=_host_python())
+        inspection = inspect_editor_zip(path, python_executable=_host_python(), ingestion="Store bridge inspection")
         return {
             "protocol": STORE_PROTOCOL_VERSION,
             "package_type": "source-zip",
@@ -267,6 +269,22 @@ def handle_store_protocol_cli(arguments: list[str], *, launcher_file: str | Path
     Query/inspection commands remain non-GUI. Installation is the one exception:
     it launches Suite's full normal wizard and never a Store-specific installer.
     """
+    if "--developer-install-protocol-version" in arguments:
+        if arguments != ["--developer-install-protocol-version"]:
+            return 2
+        print(DEVELOPER_INSTALL_PROTOCOL_VERSION)
+        return 0
+    if "--source" in arguments and _value_after(arguments, "--source") == "brunonlinespace":
+        # Exact protocol, no alternative executable, no Store deletion default.
+        if (len(arguments) != 7 or arguments[0] != "--install-package"
+                or not arguments[1] or arguments[2:5] != ["--source", "brunonlinespace", "--wizard"]
+                or arguments[5] != "--sha256" or not re.fullmatch(r"[0-9a-f]{64}", arguments[6])
+                or Path(arguments[1]).suffix.casefold() != ".zip"):
+            print("Developer installation requires a ZIP, wizard and exact SHA-256.", file=sys.stderr)
+            return 2
+        from ..app import run_store_install_wizard
+        return run_store_install_wizard(Path(arguments[1]), launcher_file=launcher_file,
+                                        source="brunonlinespace", expected_sha256=arguments[6])
     recognised = any(flag in arguments for flag in ("--store-protocol-version", "--component-catalogue", "--managed-list", "--inspect-package", "--install-package"))
     if not recognised:
         return None
@@ -300,7 +318,9 @@ def handle_store_protocol_cli(arguments: list[str], *, launcher_file: str | Path
         try:
             payload = inspect_package(inspect_value)
         except (InstallError, OSError) as exc:
-            print(json.dumps({"protocol": STORE_PROTOCOL_VERSION, "error": str(exc)}))
+            from ..zip_acceptance import PUBLIC_REFUSAL, ZipAcceptanceError
+            message = PUBLIC_REFUSAL if isinstance(exc, ZipAcceptanceError) else str(exc)
+            print(json.dumps({"protocol": STORE_PROTOCOL_VERSION, "error": message}))
             return 1
         print(json.dumps(payload, indent=2, sort_keys=True))
         return 0

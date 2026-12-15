@@ -1,3 +1,75 @@
+## Suite Pythoine 1.3.6 — Universal Factory Compatibility
+
+- Add application-owned distribution metadata to the existing root manifest for Factory 10X-05. Preserve all 37 extensions and declare the bundled catalogue's 24 MIME types, existing desktop identity, categories and legacy generated licensing metadata.
+- Root open capability permits desktop file argument forwarding; trusted internal Hub capabilities remain false. Explicitly collect both existing independent worker scripts and declare the existing GUI smoke probe.
+- No functional code changes apart from version identity; no files removed or relocated. Native AppImage and desktop qualification remain outstanding. The factory's qualified artifact name may require renaming to Suite-Pythoine-1.3.6-x86_64.AppImage before direct managed import; preserve the original provenance and verify the digest.
+
+## Suite Pythoine 1.3.5 — Custom Order (canonical)
+
+- Promote Project C directly from 1.3.4-C03, retaining all three organisation modes, custom group management, preference persistence and resilience corrections.
+- Consolidate View > Dashboard Settings into Layout, Visibility and Scheme; rename By Component Type to Default. Existing action wiring, shortcuts and internal preference keys remain unchanged.
+- Numeric canonical version replaces experimental identity; no package acceptance rules changed. Native Qt and complete real-package qualification remain outstanding.
+
+## Suite Pythoine 1.3.4-C03 — Project C: Integration, Resilience & Closure
+
+- Harden organisation preference transactions against save exceptions and future-schema overwrites; clean temporary files after serialization failure.
+- Resolve custom fallback groups using the full inventory before presentation filtering. Capture drag identity at drag start, reject viewport drops, and keep settings open on unsuccessful saves.
+- Retain all Project C functionality, production acceptance rules and protected technical engines. Experimental source closure candidate; native Qt and real lifecycle qualification outstanding.
+
+
+## Suite Pythoine 1.3.4-C02 — Project C: Custom Organisation
+
+- Enable Custom mode and transactional Custom Settings, including group and application ordering, drag-and-drop, permanent Unassigned and restore defaults.
+- Persist ordered component IDs in preferences, retain unavailable assignments, reconcile inventory changes, and preserve technical sorting and stable sidebar collapse keys.
+- Experimental standalone candidate; inherited production ZIP acceptance and native qualification limits remain. No catalogue or installation-engine changes.
+## Suite Pythoine 1.3.4-C01 — Project C: Organisation Architecture
+
+- Presentation-only experimental branch: By Component Type (default) and Alphabetical, shared by Dashboard List/Grid, docked sidebar and Floating Launcher.
+- Persist mode and preserve the existing technical Dashboard sort. Custom controls remain disabled until C02. Organisation switches render existing inventory without invalidating application-page caches or refreshing discovery.
+- Existing catalogue, routing, Store visibility, installation, Recovery and validation rules are unchanged. The production ZIP validator does not accept the experimental `-C01` suffix; run the extracted candidate directly. Native Qt and inherited qualification remain outstanding.
+
+## Suite Pythoine 1.3.0 — universal identity manifest corrective candidate
+
+- Suite uses the same root `suite-pythoine-component.json` as other applications; the former root manifest filename is no longer accepted. Runtime preferences and AppImage sidecar naming remain unchanged.
+- Only the Suite `hub` classification and 20,000,000-byte ZIP size exceptions remain. Root LICENSE, catalogue, logging and deferred rules unchanged.
+- Native Qt and complete actual-package qualification remain required.
+
+## Suite Pythoine 1.2.9 — self-package and validation journal corrective candidate
+
+- Suite alone uses exact `suite-pythoine.json`, explicit `hub` kind and `suite_pythoine/`; 20,000,000-byte ZIP limit applies to that identity, with other checks unchanged.
+- One durable JSON journal per guided ZIP installation attempt, retaining all validation-stage outcomes and checksums; standalone inspections remain separate records. Revalidation and Recovery transaction safeguards are preserved. No desktop integration or AppImage contract changes.
+- Public qualification remains blocked pending native Qt and complete actual-package testing.
+
+## Suite Pythoine 1.2.8 - brunonlinespace repository corrective candidate
+
+- Catalogue revision 21 corrects the repository to `https://github.com/brunonlinespace/brunonlinespace`; stale cached and refreshed catalogue entries cannot restore the incorrect destination. Existing exact repository validation and Store repository snapshot use the corrected profile.
+- No other acceptance rules, application metadata, artwork or deferred groups changed. Public qualification remains blocked.
+
+## Suite Pythoine 1.2.7 — ZIP contract extension candidate
+
+- Mandatory exact catalogue name and repository, publisher consistency, duplicate JSON keys, nonempty syntactically valid launcher, declared portable command and package initializer checks; explicit PNG icon path, structure and decoding; TOML syntax/version; no Python caches or bytecode.
+- ZIP checksum recorded for readable submissions including oversized packages; raw hashing is not decompression. Only declared Suite identity qualifies for the 20 MB size rule; other rules remain mandatory. Suite's existing self-package still requires separate contractual resolution.
+- Desktop integration, AppImage contract, source-manifest and compression enforcement remain deferred. LinSpectacles and catalogue unchanged. No authentication claim.
+
+## Suite Pythoine 1.2.6 — Directory and identity corrective candidate
+
+- JSTS Pad requires `jsts_pad/` for ID `jsts-pad`.
+- Texdillo Pad now uses ID `texdillo-pad` and directory `texdillo_pad/`; original logo renamed without modifying artwork. Catalogue revision 20 excludes the retired exact ID, including stale cached catalogue entries. Repository and existing configuration subdirectory retained.
+- Other mappings, LinSpectacles, ZIP acceptance rules, deferred groups, logging and refusal messages unchanged. Standalone rebranded sources and native Qt qualification remain outstanding.
+
+## Suite Pythoine 1.2.5 — ZIP acceptance corrective candidate
+
+- Complete the 20 agreed package-directory mappings, retaining LinSpectacles exactly as in 1.2.4 (no ZIP mapping or special exception added).
+- Evaluate all independent active checks and log all outcomes; unavailable prerequisites are errors, not skipped checks. Deferred Groups 4 and 8 remain unenforced.
+- Use generic public-facing ZIP validation refusals, retaining technical evidence in the persistent XDG records.
+- AppImage contract and cryptographic authentication remain deferred. Root README version only.
+
+## Suite Pythoine 1.2.4 — ZIP acceptance test candidate (release qualification incomplete)
+
+- Active strict ZIP rules and persistent validation logs; Groups 4 and 8 deferred, no compression ratio rejection.
+- Missing source-verified package-directory mappings are deliberately refused. Not qualified for public release until the complete mapping and remaining contract decisions are verified.
+- AppImage metadata/size/sidecar rules remain deferred. The AppImage format marker is checked under F03 only.
+
 ## Suite Pythoine 1.2.3 — PortaDesk catalogue and public README corrections
 
 - Add PortaDesk as a launch-only Extension (catalogue revision 19), using the supplied 2.1.5 metadata and original PNG logo. Its active configuration subdirectory is `portadesk2`. Existing catalogue profiles and routing/MIME unions are unchanged.
@@ -326,3 +398,23 @@ Full headless QA does not replace Fedora/KDE Qt desktop and representative perfo
 Full retained **headless** QA, Python compilation, executable/shell checks, strict authored-source manifest, code-ownership guards and a verified release archive are required. Real performance equivalence and Qt GUI behavior cannot be measured by these checks alone. This environment has no PyQt6 or x1.0/0.12.3 GUI trace dataset; no empirical GUI-performance claim is made.
 
 **Wave 1 is code-complete, subject to Fedora/KDE acceptance testing.** Do not begin the x2 controller/orchestration wave merely because static QA is green. x2 should be considered only after representative desktop validation and review.
+
+
+## 1.3.1 — Developer Intake handoff
+
+Linux control bridge protocol 1 accepts an explicitly requested source ZIP from brunonlinespace, bound to the SHA-256 retained after Intake. The existing wizard, ZIP acceptance checks and single-attempt journal are reused. Source deletion is disabled for this handoff. Exit codes: 0 completed, 1 refused/failed, 2 invalid request or launch setup failure, 3 cancelled. No Developer Mode restoration or acceptance exception. Native Qt qualification outstanding.
+
+
+## 1.3.2 — Delegated Developer Mode
+
+Optional Linux Developer Mode (F12) and Developer Intake action use the active managed brunonlinespace runtime after an explicit protocol negotiation. ZIP drops delegate only when enabled; Shift/Ctrl and existing drop overrides, explicit installs and ordinary routing are preserved. Intake dialogs run sequentially in a separate process. The dashboard remains responsive; close Intake before closing Suite. No acceptance or installation changes. Native desktop and AppImage qualification required.
+
+
+## 1.3.3 — DoDo Pad and routing catalogue reconciliation
+
+Register DoDo Pad (editor, WAV/FLAC, exact dodo_pad mapping, original PNG) and restore the approved Sheepy Pad and Timblee Pad formats. Catalogue revision 22. Synchronise the bundled hub and root manifest with the routable component union (37 extensions, 24 MIME types). Existing routing and desktop writers consume the catalogue; permanent QA covers the declared formats, stale routing index, Store projection and generated Portable/AppImage desktop entries. Acceptance engine, bridges and installer remain unchanged. Latest standalone manifest corpus and native desktop/audio qualification outstanding.
+
+
+## 1.3.4 — Abskwondo and catalogue presentation
+
+Register Abskwondo as a non-routing extension (catalogue revision 23) using its original PNG and exact package mapping. Rename the dashboard heading and correct the four approved descriptions. Root README: version and alphabetic utilities section additions only. Tools menu: Developer Tool before Developer Intake; Developer Mode/F12 unchanged. Routing, acceptance, bridges and installation engines unchanged. Native desktop qualification outstanding.

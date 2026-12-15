@@ -22,6 +22,7 @@ from .config import ConfigService
 from .install_inspection import ZipEditorInspection
 from .install_wizard import BrandedPage, _inspection_pixmap, _plain_label
 from .installer import InstallError
+from .zip_acceptance import PUBLIC_REFUSAL, ZipAcceptanceError
 from .recovery import RecoveryInfo, restore_portable_from_recovery
 from .runtime.runtime_launcher import RuntimeLauncher
 from .ui_titles import app_dialog_title
@@ -246,7 +247,7 @@ class RestoreProgressPage(BrandedPage):
             self._log(f"[suite] Portable restored successfully: {restored_path}")
             self.succeeded = True
         except (InstallError, OSError, ValueError) as exc:
-            self.error_message = str(exc)
+            self.error_message = PUBLIC_REFUSAL if isinstance(exc, ZipAcceptanceError) else str(exc)
             active_key = next((key for key, _label in RESTORE_STEPS if self.step_items[key].text().startswith("⟳")), "validate")
             self._set_step(active_key, "fail", self.error_message)
             self.result_label.setText(f"Restore failed: {self.error_message}")

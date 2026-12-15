@@ -47,6 +47,8 @@ from .config import ConfigService
 from .registry_retirement import RegistryRetirementError
 from .ui.shell.dashboard import EditorDashboard, PalettePanel
 from .install_inspection import inspect_editor_zip
+from .zip_acceptance import PUBLIC_REFUSAL, ZipAcceptanceError
+from .zip_attempt import ZipValidationAttempt
 from .install_wizard import EditorInstallWizard
 from .appimage_inspection import inspect_appimage
 from .appimage_wizard import AppImageInstallWizard
@@ -99,6 +101,8 @@ from .routing.silent_dispatch import ASK_EVERY_TIME, INSPECTOR_FALLBACK_ASK, INS
 from .versioning import appimage_metadata_path, version_sort_key
 from .runtime.runtime_launcher import LaunchCommand, RuntimeLauncher
 from .runtime.runtime_paths import RuntimePaths
+from .runtime.delegated_intake import should_delegate_drop
+from .runtime.developer_mode_controller import DeveloperModeController
 from .purge_wizard import PurgeEditorWizard
 from .asset_removal import AssetRemovalFailure, RemovalAsset, remove_assets
 from .prune_policy import select_prune_records
@@ -123,6 +127,9 @@ from .ui.pages.application import (add_details_identity_header, build_current_ve
 from .ui.pages.version_history_page import (build_version_management_frame, build_version_history_page)
 from .ui.pages.store_catalogue import (add_store_enrichment, build_catalogue_page, build_catalog_component_page)
 from .ui.shell.sidebar_launcher import SidebarLauncher
+from .ui.shell.organisation_model import normalize_organisation_mode, organise_applications
+from .ui.shell.custom_organisation_model import reconcile, unsupported_schema
+from .ui.dialogs.custom_organisation import CustomOrganisationDialog
 from .ui.dialogs.quick_tour import QuickTourDialog
 from .suite_uninstall import SuiteUninstallWizard
 from .root_transition import transition_legacy_default_root
@@ -173,6 +180,7 @@ class SuiteWindow(QMainWindow):
         self.about_dialog: QDialog | None = None
         self.shortcuts_dialog: ShortcutsDialog | None = None
         self._sidebar_launcher: SidebarLauncher | None = None
+        self._application_organisation = normalize_organisation_mode(config.get("application_organisation"))
         self._sidebar_mode = "left"
         self._last_docked_side = "left"
         self._sidebar_requested_visible = True
@@ -190,6 +198,9 @@ class SuiteWindow(QMainWindow):
         self.setAcceptDrops(True)
         with trace_span("window_make_menu"):
             self._make_menu()
+        self._developer_mode = DeveloperModeController(self)
+        self.developer_mode_action.toggled.connect(self._developer_mode.toggle)
+        self.developer_intake_action.triggered.connect(lambda _checked=False: self._developer_mode.request())
         self._drop_shortcuts = []
         for sequence, target in (("Ctrl+Shift+B", "beespector"), ("Ctrl+Shift+Y", "youlina"), ("Ctrl+Shift+C", "qrawlina")):
             shortcut = QShortcut(QKeySequence(sequence), self)
@@ -207,6 +218,10 @@ class SuiteWindow(QMainWindow):
         with trace_span("window_build_sidebar"):
             self.sidebar = self._build_sidebar()
         self.splitter.addWidget(self.sidebar)
+        self.dev_status_badge = QLabel("DEV", self)
+        self.dev_status_badge.setToolTip("Developer Mode enabled")
+        self.statusBar().addPermanentWidget(self.dev_status_badge)
+        self.dev_status_badge.hide()
         self.splitter.setCollapsible(0, True)
         self.splitter.setStretchFactor(0, 0)
         self.splitter.setStretchFactor(1, 1)
@@ -283,6 +298,7 @@ class SuiteWindow(QMainWindow):
         self.refresh_action.setShortcut("Shift+F5")
         self.refresh_action.triggered.connect(self.refresh_editors)
         dashboard_settings = view.addMenu("Dashboard Settings")
+        layout_menu = dashboard_settings.addMenu("Layout")
         self.list_action = QAction("List View", self, checkable=True)
         self.grid_action = QAction("Grid View", self, checkable=True)
         group = QActionGroup(self)
@@ -291,18 +307,36 @@ class SuiteWindow(QMainWindow):
         group.addAction(self.grid_action)
         self.list_action.triggered.connect(lambda: self._set_dashboard_view("list"))
         self.grid_action.triggered.connect(lambda: self._set_dashboard_view("grid"))
-        dashboard_settings.addAction(self.list_action)
-        dashboard_settings.addAction(self.grid_action)
-        dashboard_settings.addSeparator()
+        layout_menu.addAction(self.list_action)
+        layout_menu.addAction(self.grid_action)
+
+        visibility_menu = dashboard_settings.addMenu("Visibility")
 
         self.icons_action = QAction("Show Dashboard Icons", self, checkable=True)
         self.icons_action.setShortcut("Ctrl+Alt+Shift+I")
         self.icons_action.triggered.connect(self._toggle_dashboard_icons)
-        dashboard_settings.addAction(self.icons_action)
+        visibility_menu.addAction(self.icons_action)
         self.drop_bar_action = QAction("Show Drop Bar", self, checkable=True)
         self.drop_bar_action.setShortcut("Ctrl+Alt+Shift+B")
         self.drop_bar_action.triggered.connect(self._toggle_drop_bar)
-        dashboard_settings.addAction(self.drop_bar_action)
+        visibility_menu.addAction(self.drop_bar_action)
+
+        organisation = dashboard_settings.addMenu("Scheme")
+        self.organisation_actions: dict[str, QAction] = {}
+        self.organisation_group = QActionGroup(self)
+        self.organisation_group.setExclusive(True)
+        for mode, label in (("component_type", "Default"),
+                            ("alphabetical", "Alphabetical"), ("custom", "Custom")):
+            action = QAction(label, self, checkable=True)
+            action.setChecked(mode == self._application_organisation)
+            action.triggered.connect(lambda _checked=False, choice=mode: self._set_application_organisation(choice))
+            self.organisation_group.addAction(action)
+            self.organisation_actions[mode] = action
+            organisation.addAction(action)
+        organisation.addSeparator()
+        self.custom_organisation_settings_action = QAction("Custom Settings…", self)
+        self.custom_organisation_settings_action.triggered.connect(self._edit_custom_organisation)
+        organisation.addAction(self.custom_organisation_settings_action)
 
         current_theme = normalize_theme(self.config.get("app_theme", "system"))
         self.theme_actions: dict[str, QAction] = {}
@@ -397,10 +431,15 @@ class SuiteWindow(QMainWindow):
         tools.addAction(self.store_action)
         tools.addAction(self.refresh_action)
         tools.addSeparator()
+        self.developer_mode_action = QAction("Developer Mode", self)
+        self.developer_mode_action.setCheckable(True)
+        self.developer_mode_action.setShortcut("F12")
+        tools.addAction(self.developer_mode_action)
+        self.developer_intake_action = QAction("Developer Intake…", self)
         self.developer_tool_action = QAction("Developer Tool", self)
-        self.developer_tool_action.setShortcut("F12")
         self.developer_tool_action.triggered.connect(self._launch_developer_tool)
         tools.addAction(self.developer_tool_action)
+        tools.addAction(self.developer_intake_action)
 
         help_menu = self.menuBar().addMenu("Help")
         self.documentation_action = QAction("Documentation", self)
@@ -478,6 +517,12 @@ class SuiteWindow(QMainWindow):
         self.store_button.clicked.connect(self.show_store)
         layout.addWidget(self.store_button)
 
+        self.dev_sidebar_badge = QLabel("Developer Mode")
+        badge_font = self.dev_sidebar_badge.font()
+        badge_font.setBold(True)
+        self.dev_sidebar_badge.setFont(badge_font)
+        layout.addWidget(self.dev_sidebar_badge)
+        self.dev_sidebar_badge.hide()
         self.status = QLabel()
         self.status.setObjectName("suiteSidebarStatus")
         self.status.setWordWrap(True)
@@ -698,6 +743,8 @@ class SuiteWindow(QMainWindow):
             if retired_desktop:
                 self._refresh_desktop_database(desktop_applications_dir())
         self.components = components
+        if self.isVisible():
+            self._developer_mode.refresh(retry=not automatic)
         self.suite_entry = next((entry for entry in components if is_hub(entry)), None)
         self.editors = document_editors(components)
         self.readers = document_readers(components)
@@ -715,6 +762,7 @@ class SuiteWindow(QMainWindow):
             self.config.set("routing_index", routing_index)
             self.config.save()
 
+        self._reconcile_custom_organisation()
         self.dashboard.editors_root = self.editors_root
         with trace_span("dashboard_set_components"):
             self.dashboard.set_components([*self.editors, *self.readers, *self.extensions])
@@ -739,7 +787,7 @@ class SuiteWindow(QMainWindow):
         Desktop failures cannot be resolved by guessing a newest version. This
         method never adopts external launchers or runs application code.
         """
-        if self._resolving_desktop_questions:
+        if self._resolving_desktop_questions or self._developer_mode.process is not None:
             return
         self._resolving_desktop_questions = True
         try:
@@ -812,65 +860,14 @@ class SuiteWindow(QMainWindow):
             if bool(widget.property("suite_editor_page")):
                 self.stack.removeWidget(widget)
                 widget.deleteLater()
-        self.editor_list.clear()
         self.editor_pages.clear()
         self.version_history_pages.clear()
         self.catalog_component_pages.clear()
         self.catalogue_page_index = None
-        self._sidebar_application_keys.clear()
         self._version_filters.clear()
         self.catalogue_search = None
 
-        # Preserve in-session disclosure state across refresh/rebuild.  The
-        # QStackedWidget pages remain populated while sidebar rows are hidden.
-        collapsed = getattr(self, "_collapsed_sidebar_groups", set())
-        self._collapsed_sidebar_groups = collapsed
-        self._sidebar_group_members: dict[str, list[QListWidgetItem]] = {}
-        self._sidebar_group_headers: dict[str, QListWidgetItem] = {}
-
-        def add_heading(label: str) -> None:
-            heading = QListWidgetItem(("▸ " if label in collapsed else "▾ ") + label)
-            heading.setData(Qt.ItemDataRole.UserRole, f"__group__:{label}")
-            heading.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
-            heading.setToolTip("Click to expand or collapse this group.")
-            heading_font = heading.font()
-            heading_font.setBold(True)
-            heading.setFont(heading_font)
-            heading.setSizeHint(QSize(0, 30))
-            self.editor_list.addItem(heading)
-            self._sidebar_group_headers[label] = heading
-            self._sidebar_group_members[label] = []
-
-        def add_member(group: str, item: QListWidgetItem) -> None:
-            self.editor_list.addItem(item)
-            item.setHidden(group in collapsed)
-            self._sidebar_group_members[group].append(item)
-
-        def add_sidebar_group(label: str, entries: list[EditorEntry]) -> None:
-            if not entries:
-                return
-            add_heading(label)
-            for application in entries:
-                sidebar_name = application.name if len(application.versions) <= 1 else f"{application.name}  ({len(application.versions)} versions)"
-                item = QListWidgetItem(sidebar_name)
-                item.setToolTip(
-                    f"Active: {application.active_version or 'Not selected'}"
-                    + (f" • Desktop: {application.desktop_version}" if application.desktop_version else "")
-                )
-                item.setData(Qt.ItemDataRole.UserRole, self._entry_key(application))
-                if application.icon and application.icon.is_file():
-                    item.setIcon(QIcon(str(application.icon)))
-                item.setSizeHint(QSize(0, 38))
-                add_member(label, item)
-                self._sidebar_application_keys.add(self._entry_key(application))
-
-        # Store Pythoine remains a managed component for installation/version
-        # lifecycle, but once installed its normal user-facing navigation is the
-        # dedicated integrated Store Pythoine button rather than a duplicate
-        # managed-application row in the sidebar.
-        add_sidebar_group("EDITORS", [entry for entry in self.editors if entry.editor_id != "store-pythoine"])
-        add_sidebar_group("READERS", [entry for entry in self.readers if entry.editor_id != "store-pythoine"])
-        add_sidebar_group("EXTENSIONS", [entry for entry in self.extensions if entry.editor_id != "store-pythoine"])
+        self._render_application_sidebar()
 
         self.suite_page_index = None
         self.installed_applications_page_index = None
@@ -920,6 +917,141 @@ class SuiteWindow(QMainWindow):
                 self.stack.setCurrentIndex(0)
 
         self._sync_launcher_inventory()
+
+    def _sidebar_organisation_groups(self):
+        inventory = (*self.editors, *self.readers, *self.extensions)
+        eligible = (entry for entry in inventory if entry.editor_id != "store-pythoine")
+        return organise_applications(eligible, self._application_organisation,
+                                     self.config.get("custom_organisation"), inventory=inventory)
+
+    def _render_application_sidebar(self, *, preserve_selection: bool = False) -> None:
+        """Rebuild only presentation rows, never the page cache or navigation."""
+        current = self.editor_list.currentItem()
+        selected_key = (current.data(Qt.ItemDataRole.UserRole)
+                        if preserve_selection and current is not None and current.isSelected() else None)
+        previous = self.editor_list.blockSignals(True)
+        try:
+            self.editor_list.clear()
+            self._sidebar_application_keys.clear()
+            # Preserve in-session disclosure state across refresh/rebuild.  The
+            # QStackedWidget pages remain populated while sidebar rows are hidden.
+            collapsed = getattr(self, "_collapsed_sidebar_groups", set())
+            self._collapsed_sidebar_groups = collapsed
+            self._sidebar_group_members: dict[str, list[QListWidgetItem]] = {}
+            self._sidebar_group_headers: dict[str, QListWidgetItem] = {}
+
+            def add_heading(group_id: str, label: str) -> None:
+                heading = QListWidgetItem(("▸ " if group_id in collapsed else "▾ ") + label)
+                heading.setData(Qt.ItemDataRole.UserRole, f"__group__:{group_id}")
+                heading.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
+                heading.setToolTip("Click to expand or collapse this group.")
+                heading_font = heading.font()
+                heading_font.setBold(True)
+                heading.setFont(heading_font)
+                heading.setSizeHint(QSize(0, 30))
+                self.editor_list.addItem(heading)
+                self._sidebar_group_headers[group_id] = heading
+                self._sidebar_group_members[group_id] = []
+
+            def add_member(group: str, item: QListWidgetItem) -> None:
+                self.editor_list.addItem(item)
+                item.setHidden(group in collapsed)
+                self._sidebar_group_members[group].append(item)
+
+            def add_sidebar_group(group_id: str, label: str, entries: tuple[EditorEntry, ...]) -> None:
+                if not entries:
+                    return
+                add_heading(group_id, label)
+                for application in entries:
+                    sidebar_name = application.name if len(application.versions) <= 1 else f"{application.name}  ({len(application.versions)} versions)"
+                    item = QListWidgetItem(sidebar_name)
+                    item.setToolTip(
+                        f"Active: {application.active_version or 'Not selected'}"
+                        + (f" • Desktop: {application.desktop_version}" if application.desktop_version else "")
+                    )
+                    item.setData(Qt.ItemDataRole.UserRole, self._entry_key(application))
+                    if application.icon and application.icon.is_file():
+                        item.setIcon(QIcon(str(application.icon)))
+                    item.setSizeHint(QSize(0, 38))
+                    add_member(group_id, item)
+                    self._sidebar_application_keys.add(self._entry_key(application))
+
+            # Store Pythoine remains a managed component for installation/version
+            # lifecycle, but once installed its normal user-facing navigation is the
+            # dedicated integrated Store Pythoine button rather than a duplicate
+            # managed-application row in the sidebar.
+            for group in self._sidebar_organisation_groups():
+                add_sidebar_group(group.group_id, group.label if self._application_organisation == "custom" else group.label.upper(), group.members)
+
+            if selected_key in self._sidebar_application_keys:
+                for row in range(self.editor_list.count()):
+                    item = self.editor_list.item(row)
+                    if item.data(Qt.ItemDataRole.UserRole) == selected_key and not item.isHidden():
+                        self.editor_list.setCurrentItem(item)
+                        break
+        finally:
+            self.editor_list.blockSignals(previous)
+
+    def _organisation_inventory(self):
+        return [*self.editors, *self.readers, *self.extensions]
+
+    def _reconcile_custom_organisation(self):
+        raw = self.config.get("custom_organisation")
+        if raw is None and self._application_organisation != "custom":
+            return
+        layout = reconcile(raw, self._organisation_inventory())
+        if not unsupported_schema(raw) and layout != raw:
+            if not self.config.commit_organisation({"custom_organisation": layout}):
+                self._status("Could not save custom organisation preferences.")
+        self.dashboard.set_custom_organisation(self.config.get("custom_organisation"), render=False)
+
+    def _set_application_organisation(self, mode: str) -> None:
+        mode = normalize_organisation_mode(mode)
+        if mode == self._application_organisation:
+            return
+        values = {"application_organisation": mode}
+        raw = self.config.get("custom_organisation")
+        if mode == "custom" and not unsupported_schema(raw):
+            values["custom_organisation"] = reconcile(raw, self._organisation_inventory())
+        if not self.config.commit_organisation(values):
+            self.organisation_actions[self._application_organisation].setChecked(True)
+            QMessageBox.warning(self, "Application Organisation", "Could not save organisation preferences.")
+            return
+        self._application_organisation = mode
+        self.organisation_actions[mode].setChecked(True)
+        self.dashboard.set_custom_organisation(self.config.get("custom_organisation"), render=False)
+        self.dashboard.set_organisation_mode(mode)
+        self._render_application_sidebar(preserve_selection=True)
+        self._sync_launcher_inventory()
+
+    def _edit_custom_organisation(self):
+        raw = self.config.get("custom_organisation")
+        if unsupported_schema(raw):
+            QMessageBox.warning(self, "Custom Organisation", "This custom organisation uses an unsupported schema. Its saved data has been preserved.")
+            return
+
+        def commit(layout):
+            # A watcher may refresh while the modal dialog is open. Merge newly
+            # discovered records, without dropping retained absent assignments.
+            current = self.config.get("custom_organisation")
+            if unsupported_schema(current):
+                return False
+            layout = reconcile(layout, self._organisation_inventory())
+            if isinstance(current, dict):
+                known = {aid for g in layout["groups"] for aid in g["applications"]}
+                for group in reconcile(current, ())["groups"]:
+                    for aid in group["applications"]:
+                        if aid not in known:
+                            layout["groups"][-1]["applications"].append(aid)
+                            known.add(aid)
+            return self.config.commit_organisation({"custom_organisation": layout})
+
+        dialog = CustomOrganisationDialog(raw, self._organisation_inventory(), commit, self)
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            self.dashboard.set_custom_organisation(self.config.get("custom_organisation"))
+            if self._application_organisation == "custom":
+                self._render_application_sidebar(preserve_selection=True)
+                self._sync_launcher_inventory()
 
     def _ensure_editor_page(self, editor: EditorEntry) -> int:
         """Create one heavy App Page on first use and cache it until refresh."""
@@ -2940,17 +3072,25 @@ class SuiteWindow(QMainWindow):
                     "No installation was started.",
                 )
                 return
+        if candidate.suffix.casefold() == ".zip":
+            if expected_type and expected_type != "source-zip":
+                QMessageBox.warning(self, app_dialog_title("Store Package Type Mismatch"),
+                                    "Store metadata does not advertise a source ZIP. No installation was started.")
+                return
+            self.install_editor_zip(candidate, store_download=True, ingestion="Store installation",
+                expected_id=profile.component_id, expected_version=expected_version, expected_sha256=expected_sha256.casefold() if expected_sha256 else None)
+            return
         try:
             if candidate.suffix.casefold() == ".appimage":
                 inspection = inspect_appimage(candidate)
                 inspected_version = inspection.version
-            elif candidate.suffix.casefold() == ".zip":
-                inspection = inspect_editor_zip(candidate, python_executable=self.launcher.python_executable())
-                inspected_version = inspection.version or inspection.builder_version
             else:
                 raise InstallError("Store Pythoine may supply only a source ZIP or AppImage package.")
         except (InstallError, OSError) as exc:
-            QMessageBox.critical(self, app_dialog_title("Store Package Could Not Be Inspected"), str(exc))
+            if candidate.suffix.casefold() != ".appimage":
+                QMessageBox.critical(self, app_dialog_title("Installation Refused"), PUBLIC_REFUSAL)
+            else:
+                QMessageBox.critical(self, app_dialog_title("Store Package Could Not Be Inspected"), str(exc))
             return
         actual_type = "appimage" if candidate.suffix.casefold() == ".appimage" else "source-zip"
         if expected_type and actual_type != expected_type:
@@ -2980,8 +3120,6 @@ class SuiteWindow(QMainWindow):
         self._status(f"Verified Store package for {profile.name}. Opening Suite's managed installer…")
         if candidate.suffix.casefold() == ".appimage":
             self.install_editor_appimage(candidate)
-        else:
-            self.install_editor_zip(candidate, store_download=True)
 
     def _uninstalled_catalog_profiles(self) -> tuple[ComponentProfile, ...]:
         installed_ids = {entry.editor_id for entry in self.components}
@@ -3010,13 +3148,16 @@ class SuiteWindow(QMainWindow):
         if not path:
             return
         candidate = Path(path)
+        if candidate.suffix.casefold() != ".appimage":
+            self.install_editor_zip(candidate, ingestion="Application Page installation", expected_id=profile.component_id)
+            return
         try:
-            if candidate.suffix.casefold() == ".appimage":
-                inspection = inspect_appimage(candidate)
-            else:
-                inspection = inspect_editor_zip(candidate, python_executable=self.launcher.python_executable())
+            inspection = inspect_appimage(candidate)
         except (InstallError, OSError) as exc:
-            QMessageBox.critical(self, app_dialog_title("Package Could Not Be Inspected"), str(exc))
+            if candidate.suffix.casefold() != ".appimage":
+                QMessageBox.critical(self, app_dialog_title("Installation Refused"), PUBLIC_REFUSAL)
+            else:
+                QMessageBox.critical(self, app_dialog_title("Package Could Not Be Inspected"), str(exc))
             return
         if inspection.editor_id != profile.component_id:
             QMessageBox.warning(
@@ -3028,8 +3169,6 @@ class SuiteWindow(QMainWindow):
             return
         if candidate.suffix.casefold() == ".appimage":
             self.install_editor_appimage(candidate)
-        else:
-            self.install_editor_zip(candidate)
 
     @traced_operation("page_application")
     def _editor_page(self, editor: EditorEntry) -> QWidget:
@@ -3686,6 +3825,9 @@ class SuiteWindow(QMainWindow):
             self.uninstall_appimage_runtime(editor, version)
 
     def restore_portable_from_recovery_action(self, editor: EditorEntry, version: EditorVersionInfo) -> None:
+        if is_hub(editor) and self._developer_mode.process is not None:
+            QMessageBox.information(self, app_dialog_title("Developer Intake Active"), "Close Developer Intake before restoring Suite Pythoine.")
+            return
         """Restore one exact Portable from its retained managed Recovery archive."""
         recovery_dir = version.recovery_dir or recovery_root(self.editors_root, editor.name, version.version)
         if not recovery_available(recovery_dir):
@@ -3738,7 +3880,7 @@ class SuiteWindow(QMainWindow):
                 allow_checksum_mismatch=checksum_override,
             )
         except (InstallError, OSError, ValueError) as exc:
-            QMessageBox.critical(self, app_dialog_title("Restore Portable Failed"), str(exc))
+            QMessageBox.critical(self, app_dialog_title("Restore Portable Failed"), PUBLIC_REFUSAL if isinstance(exc, ZipAcceptanceError) else str(exc))
             return
         wizard.exec()
         if running_suite_portable:
@@ -4135,7 +4277,7 @@ class SuiteWindow(QMainWindow):
                 collapsed.add(label)
             header = self._sidebar_group_headers.get(label)
             if header is not None:
-                header.setText(("▸ " if label in collapsed else "▾ ") + label)
+                header.setText(("▸ " if label in collapsed else "▾ ") + header.text()[2:])
             for member in self._sidebar_group_members.get(label, ()):
                 member.setHidden(label in collapsed)
             # Group headings are disclosure controls, not page destinations.
@@ -4457,7 +4599,7 @@ class SuiteWindow(QMainWindow):
             QMessageBox.warning(self, app_dialog_title("File Not Found"), str(path))
             return
         if path.suffix.casefold() == ".zip":
-            self.install_editor_zip(path)
+            self.install_editor_zip(path, ingestion="File routing / drop")
             return
         if path.suffix.casefold() == ".appimage":
             self.install_editor_appimage(path)
@@ -4636,7 +4778,7 @@ class SuiteWindow(QMainWindow):
             if candidate.suffix.casefold() == ".appimage":
                 self.install_editor_appimage(candidate)
             else:
-                self.install_editor_zip(candidate)
+                self.install_editor_zip(candidate, ingestion="Install Application dialog")
 
     def install_extension_prompt(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
@@ -4650,13 +4792,13 @@ class SuiteWindow(QMainWindow):
             if candidate.suffix.casefold() == ".appimage":
                 self.install_editor_appimage(candidate)
             else:
-                self.install_editor_zip(candidate)
+                self.install_editor_zip(candidate, ingestion="Install Extension dialog")
 
     def install_zip_prompt(self) -> None:
         # Compatibility helper retained for older actions/plugins.
         path, _ = QFileDialog.getOpenFileName(self, app_dialog_title("Install Application from ZIP"), str(Path.home()), "ZIP archives (*.zip)")
         if path:
-            self.install_editor_zip(Path(path))
+            self.install_editor_zip(Path(path), ingestion="Install ZIP dialog")
 
     @traced_operation("appimage_install_handoff")
     def install_editor_appimage(self, appimage_path: Path) -> bool:
@@ -4736,7 +4878,31 @@ class SuiteWindow(QMainWindow):
         return True
 
     @traced_operation("zip_install_handoff")
-    def install_editor_zip(self, zip_path: Path, *, store_download: bool = False) -> bool:
+    def install_editor_zip(self, zip_path: Path, *, store_download: bool = False, ingestion: str = "ZIP installation",
+                           expected_id=None, expected_version=None, expected_sha256=None,
+                           attempt=None, preserve_archive=False) -> bool:
+        if attempt is None:
+            attempt = ZipValidationAttempt()
+        try:
+            result = self._install_editor_zip_attempt(zip_path, store_download=store_download, ingestion=ingestion,
+                attempt=attempt, expected_id=expected_id, expected_version=expected_version, expected_sha256=expected_sha256,
+                preserve_archive=preserve_archive)
+            attempt.finish('SUCCEEDED' if result else 'FAILED')
+            return result
+        except (InstallError, OSError) as exc:
+            try:
+                attempt.finish('FAILED', str(exc))
+            except InstallError as log_exc:
+                exc = log_exc
+            QMessageBox.critical(self, app_dialog_title("Installation Refused"), PUBLIC_REFUSAL)
+            return False
+        except Exception as exc:
+            attempt.finish('FAILED', str(exc))
+            raise
+
+    def _install_editor_zip_attempt(self, zip_path: Path, *, store_download=False, ingestion="ZIP installation",
+                                    attempt=None, expected_id=None, expected_version=None, expected_sha256=None,
+                                    preserve_archive=False) -> bool:
         """Open the guided installer for a source ZIP.
 
         Inspection is read-only and happens before the wizard is shown.  The
@@ -4747,10 +4913,13 @@ class SuiteWindow(QMainWindow):
         try:
             inspection = inspect_editor_zip(
                 zip_path,
-                python_executable=self.launcher.python_executable(),
+                python_executable=self.launcher.python_executable(), ingestion=ingestion, attempt=attempt,
+                expected_id=expected_id, expected_version=expected_version, expected_sha256=expected_sha256,
             )
         except (InstallError, OSError) as exc:
-            QMessageBox.critical(self, app_dialog_title("Application Archive Could Not Be Inspected"), str(exc))
+            if attempt is not None:
+                attempt.finish("FAILED", str(exc))
+            QMessageBox.critical(self, app_dialog_title("Installation Refused"), PUBLIC_REFUSAL)
             return False
 
         self._close_about_dialog()
@@ -4768,6 +4937,10 @@ class SuiteWindow(QMainWindow):
             delete_archive_default=store_download,
             existing_editor=existing_editor,
         )
+        if preserve_archive:
+            wizard.options_page.delete_zip.setChecked(False)
+            wizard.options_page.delete_zip.setEnabled(False)
+            wizard.options_page.delete_zip.setToolTip("The Developer Intake archive is owned by brunonlinespace and will be retained.")
         self._begin_managed_mutation()
         try:
             result = wizard.exec()
@@ -4775,6 +4948,13 @@ class SuiteWindow(QMainWindow):
             self._end_managed_mutation()
         if wizard.progress_page.succeeded and not wizard.options_page.make_active_after_install:
             self._prompted_discovery.add((inspection.editor_id, 'selection-required'))
+        if attempt is not None:
+            if wizard.progress_page.succeeded:
+                attempt.finish("SUCCEEDED")
+            elif wizard.progress_page.started:
+                attempt.finish("FAILED", wizard.progress_page.error_message or "Installation stopped")
+            else:
+                attempt.finish("CANCELLED", "Wizard closed before installation started")
         self.refresh_editors()
         if (
             wizard.progress_page.succeeded
@@ -4867,12 +5047,17 @@ class SuiteWindow(QMainWindow):
         key_hint = getattr(self, "_drop_letter_key", "")
         forced = self._drop_override_armed or self._drop_override_from_modifiers(modifiers, key_hint)
         self._drop_override_armed = ""
+        delegate_mode = self._developer_mode.enabled
         for raw in payloads if isinstance(payloads, list) else []:
             url = raw if isinstance(raw, QUrl) else QUrl.fromUserInput(str(raw))
             if url.isLocalFile():
                 path = Path(url.toLocalFile())
                 if forced == "beespector":
                     self._launch_component_argument("beespector", str(path.resolve(strict=False)), "Beespector")
+                elif should_delegate_drop(path, enabled=delegate_mode,
+                        shift=bool(modifiers & Qt.KeyboardModifier.ShiftModifier),
+                        control=bool(modifiers & Qt.KeyboardModifier.ControlModifier), forced=forced):
+                    self._developer_mode.request(path)
                 else:
                     self.route_file(path)
             else:
@@ -5138,10 +5323,8 @@ class SuiteWindow(QMainWindow):
         if launcher is None:
             return
         launcher.set_entries([
-            (label, [(self._entry_key(entry), entry) for entry in group
-                     if entry.editor_id != "store-pythoine"])
-            for label, group in (("EDITORS", self.editors), ("READERS", self.readers),
-                                 ("EXTENSIONS", self.extensions))
+            (group.label if self._application_organisation == "custom" else group.label.upper(), [(self._entry_key(entry), entry) for entry in group.members])
+            for group in self._sidebar_organisation_groups()
         ])
 
     def _launcher_entry(self, key: str) -> EditorEntry | None:
@@ -5199,6 +5382,7 @@ class SuiteWindow(QMainWindow):
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
+        self._developer_mode.refresh(retry=True)
         if self._sidebar_mode == "floating" and self._sidebar_requested_visible:
             QTimer.singleShot(0, self._show_initial_floating_launcher)
 
@@ -5254,6 +5438,7 @@ class SuiteWindow(QMainWindow):
         search_text = str(self.config.get("dashboard_search", ""))
         self.dashboard.set_view_mode(view_mode)
         self.dashboard.set_sort_mode(sort_mode)
+        self.dashboard.set_organisation_mode(self._application_organisation)
         self.dashboard.set_search_text(search_text)
         show_icons = bool(self.config.get("dashboard_show_icons", True))
         show_drop_bar = bool(self.config.get("dashboard_drop_bar_visible", True))
@@ -5324,6 +5509,7 @@ class SuiteWindow(QMainWindow):
                 ("Install Application", self.install_action),
                 ("Store Pythoine" if self._store_is_installed() else "Get More Applications", self.store_action),
                 ("Refresh Applications", self.refresh_action),
+                ("Developer Mode", self.developer_mode_action),
                 ("Developer Tool", self.developer_tool_action),
                 ("Open Applications Folder (keyboard-only)", self.open_components_folder_action),
             ],
@@ -5353,6 +5539,9 @@ class SuiteWindow(QMainWindow):
             application.quit()
 
     def show_uninstall_suite(self) -> None:
+        if self._developer_mode.process is not None:
+            QMessageBox.information(self, app_dialog_title("Developer Intake Active"), "Close Developer Intake before uninstalling Suite Pythoine.")
+            return
         if not sys.platform.startswith("linux"):
             QMessageBox.information(self, app_dialog_title("Not Available"),
                 "The independent post-exit Suite uninstaller currently supports Linux only.")
@@ -5486,6 +5675,9 @@ class SuiteWindow(QMainWindow):
         if self._closing:
             event.accept()
             return
+        if not self._developer_mode.shutdown():
+            event.ignore()
+            return
         self._closing = True
         self._appearance_theme_guard.shutdown()
         app = QApplication.instance()
@@ -5510,7 +5702,8 @@ class SuiteWindow(QMainWindow):
                 "splitter_sizes": self._logical_splitter_sizes(),
                 "sidebar_visible": self._sidebar_requested_visible,
                 "dashboard_view": self.dashboard.view_mode(),
-                "dashboard_sort": str(self.dashboard.sort.currentData()),
+                "dashboard_sort": self.dashboard.sort_mode(),
+                "application_organisation": self._application_organisation,
                 "dashboard_search": self.dashboard.search.text(),
                 "dashboard_show_icons": self.icons_action.isChecked(),
                 "dashboard_drop_bar_visible": self.drop_bar_action.isChecked(),
@@ -5521,7 +5714,8 @@ class SuiteWindow(QMainWindow):
 
 
 
-def run_store_install_wizard(package: Path, *, launcher_file: str | Path | None = None) -> int:
+def run_store_install_wizard(package: Path, *, launcher_file: str | Path | None = None,
+                             source="store", expected_sha256=None) -> int:
     """Run Suite's full normal installer wizard for one Store Pythoine package.
 
     Store Pythoine is independently launchable and Suite's main window need not
@@ -5530,7 +5724,7 @@ def run_store_install_wizard(package: Path, *, launcher_file: str | Path | None 
     ZIP/AppImage wizard used by manual Suite installation is presented.
     """
     package = Path(package).expanduser().resolve(strict=False)
-    if not package.is_file():
+    if source == "store" and not package.is_file():
         print(f"Store package not found: {package}", file=sys.stderr)
         return 2
 
@@ -5579,8 +5773,16 @@ def run_store_install_wizard(package: Path, *, launcher_file: str | Path | None 
 
     def transact() -> None:
         suffix = package.suffix.casefold()
+        if source == "brunonlinespace":
+            attempt = ZipValidationAttempt()
+            succeeded = window.install_editor_zip(package, ingestion="brunonlinespace Developer Intake handoff",
+                expected_sha256=expected_sha256, attempt=attempt, preserve_archive=True)
+            final = (attempt.record or {}).get("installation_outcome")
+            outcome["code"] = 0 if succeeded and final == "SUCCEEDED" else (3 if final == "CANCELLED" else 1)
+            app.exit(outcome["code"])
+            return
         if suffix == ".zip":
-            succeeded = window.install_editor_zip(package, store_download=True)
+            succeeded = window.install_editor_zip(package, store_download=True, ingestion="Store handoff")
         elif suffix == ".appimage":
             succeeded = window.install_editor_appimage(package)
         else:
@@ -5593,8 +5795,8 @@ def run_store_install_wizard(package: Path, *, launcher_file: str | Path | None 
         outcome["code"] = 0 if succeeded else 1
         app.exit(outcome["code"])
 
-    QTimer.singleShot(0, transact)
     if owns_application:
+        QTimer.singleShot(0, transact)
         app.exec()
     else:
         transact()

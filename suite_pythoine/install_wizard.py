@@ -39,11 +39,11 @@ from . import APP_NAME, __version__
 from .config import ConfigService
 from .catalogue.component_policy import is_backend_only_component
 from .install_inspection import ZipEditorInspection
+from .zip_acceptance import PUBLIC_REFUSAL, ZipAcceptanceError, validate_application_zip
 from .installer import (
     InstallError,
     desktop_entry_path,
     import_zip,
-    sha256_file,
     uninstall_registered_appimage_integration,
     synchronize_desktop_integration,
     synchronize_portable_desktop_integration,
@@ -568,6 +568,9 @@ class ProgressPage(BrandedPage):
             self._set_step("source", "active")
             self._log(f"[suite] Source archive: {self.inspection.zip_path}")
             self._log(f"[suite] Archive SHA-256: {self.inspection.archive_sha256}")
+            validate_application_zip(self.inspection.zip_path, ingestion="Installation confirmation",
+                expected_sha256=self.inspection.archive_sha256, expected_id=self.inspection.editor_id,
+                expected_version=self.inspection.version, attempt=self.inspection.attempt)
             if self.options.uses_existing_portable:
                 self.command_label.setText(f"Command: use existing Portable {self.options.destination}")
                 self.editor_root = self.options.destination.expanduser().resolve(strict=False)
@@ -576,9 +579,6 @@ class ProgressPage(BrandedPage):
                 self._set_step("source", "done", "existing Portable preserved")
                 self._log(f"[suite] Preserving existing Portable source: {self.editor_root}")
             else:
-                current_archive_sha256 = sha256_file(self.inspection.zip_path)
-                if current_archive_sha256.casefold() != self.inspection.archive_sha256.casefold():
-                    raise InstallError("The source ZIP changed after inspection; installation was refused before Portable extraction.")
                 self.command_label.setText(f"Command: import {self.inspection.zip_path}")
                 # Different archive bytes under the SAME declared version must
                 # not silently replace the former verified Recovery snapshot.
@@ -601,7 +601,7 @@ class ProgressPage(BrandedPage):
                     name=self.inspection.name, version=self.options.incoming_version,
                     expected_sha256=self.inspection.archive_sha256,
                     config=self.config.as_dict(), installed_dir=self.installed_dir,
-                    python_executable=self.launcher.python_executable(),
+                    python_executable=self.launcher.python_executable(), attempt=self.inspection.attempt,
                 )
                 self._set_step("source", "done", str(self.editor_root))
 
@@ -611,7 +611,7 @@ class ProgressPage(BrandedPage):
                 self.editor_root,
                 config=self.config.as_dict(),
                 installed_dir=self.installed_dir,
-                python_executable=self.launcher.python_executable(),
+                python_executable=self.launcher.python_executable(), strict_zip=True,
             )
             if self.editor.editor_id != self.inspection.editor_id:
                 raise InstallError(
@@ -678,6 +678,8 @@ class ProgressPage(BrandedPage):
             self._finalize_success()
             return
 
+        except ZipAcceptanceError:
+            self._fail(failure_step, PUBLIC_REFUSAL)
         except (InstallError, UnknownComponentError, OSError, shutil.Error) as exc:
             self._fail(failure_step, str(exc))
         except Exception as exc:
@@ -874,6 +876,13 @@ class ProgressPage(BrandedPage):
                 self._fail("cleanup", f"Installation succeeded, but the original ZIP could not be removed: {exc}")
                 return
         self._set_step("cleanup", "done")
+        if self.inspection.attempt is not None:
+            try:
+                self.inspection.attempt.finish("SUCCEEDED")
+            except InstallError as exc:
+                self._log(f"[suite] {exc}")
+                self._fail("cleanup", "Installation completed, but the final validation record could not be saved.")
+                return
         self.finished = True
         self.succeeded = True
         self.result_label.setText(f"{self.inspection.name} was installed successfully.")
@@ -883,6 +892,11 @@ class ProgressPage(BrandedPage):
         self.completeChanged.emit()
 
     def _fail(self, key: str, message: str) -> None:
+        if self.inspection.attempt is not None:
+            try:
+                self.inspection.attempt.finish("FAILED", message)
+            except InstallError as exc:
+                self._log(f"[suite] {exc}")
         if key in self.step_items:
             self._set_step(key, "fail", message)
         self.finished = True

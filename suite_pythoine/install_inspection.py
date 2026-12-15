@@ -7,17 +7,13 @@ import re
 import struct
 import zipfile
 
-from .catalogue.component_policy import canonical_display_name, is_removed_component, is_removed_artifact_name
+from .catalogue.component_policy import canonical_display_name
 from .installer import (
     InstallError,
-    archive_editor_root_parts,
     archive_expanded_bytes,
-    archive_source_folder_name,
     sha256_file,
-    validate_zip,
 )
-from .registry import MANIFEST_NAMES, builtin_profiles, normalize_extension, slugify
-from .versioning import parse_version_text, refine_version, version_from_artifact_name
+from .registry import normalize_extension, slugify
 
 MAX_METADATA_TEXT = 512 * 1024
 MAX_MANIFEST_BYTES = 256 * 1024
@@ -42,6 +38,7 @@ class ZipEditorInspection:
     builder_relative: str | None
     builder_version: str | None
     expanded_bytes: int = 0
+    attempt: object | None = None
 
     @property
     def has_builder(self) -> bool:
@@ -66,146 +63,6 @@ def _read_small_text(archive: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int
         return archive.read(info).decode("utf-8", errors="replace")
     except (OSError, KeyError, RuntimeError):
         return ""
-
-
-def _manifest_from_archive(
-    archive: zipfile.ZipFile,
-    members: list[zipfile.ZipInfo],
-    root_parts: tuple[str, ...],
-) -> dict:
-    for manifest_name in MANIFEST_NAMES:
-        for info in members:
-            relative = _relative_name(info, root_parts)
-            if relative is None or relative.as_posix().casefold() != manifest_name.casefold():
-                continue
-            if info.file_size > MAX_MANIFEST_BYTES:
-                return {}
-            try:
-                data = json.loads(archive.read(info).decode("utf-8"))
-            except (OSError, UnicodeDecodeError, ValueError, TypeError):
-                return {}
-            return data if isinstance(data, dict) else {}
-    return {}
-
-
-def _profile_for_archive(source_folder_name: str, manifest: dict, members: list[zipfile.ZipInfo], root_parts: tuple[str, ...]) -> tuple[str, dict]:
-    requested = str(manifest.get("id", "")).strip().lower()
-    if (is_removed_component(requested) or is_removed_component(manifest.get("name"))
-            or is_removed_artifact_name(source_folder_name)):
-        raise InstallError("Suite Pythoine does not recognize this as a trusted application.")
-    name_hints = [source_folder_name, requested, str(manifest.get("name", ""))]
-    child_dirs: set[str] = set()
-    for info in members:
-        relative = _relative_name(info, root_parts)
-        if relative is not None and len(relative.parts) >= 2:
-            child_dirs.add(relative.parts[0])
-    name_hints.extend(sorted(child_dirs))
-    if not requested and any(is_removed_artifact_name(value) for value in name_hints):
-        raise InstallError("Suite Pythoine does not recognize this as a trusted application.")
-    normalized_hints = {slugify(value) for value in name_hints if value}
-
-    for editor_id, profile in builtin_profiles().items():
-        aliases = {slugify(alias) for alias in profile["aliases"]}
-        aliases.add(slugify(profile["name"]))
-        if requested == editor_id or normalized_hints & aliases:
-            return editor_id, profile
-        if any(any(hint.startswith(alias + "-") for alias in aliases) for hint in normalized_hints):
-            return editor_id, profile
-
-    raise InstallError(
-        f"Suite Pythoine does not recognize {manifest.get('name') or source_folder_name!s} as a trusted application. "
-        "Install an application listed in Suite's trusted catalogue."
-    )
-
-
-def _builder_score(relative: PurePosixPath, text: str) -> int:
-    if relative.suffix.casefold() != ".sh":
-        return -1
-    name = relative.name.casefold()
-    if name.startswith("test") or name.startswith("install"):
-        return -1
-    parts = {part.casefold() for part in relative.parts}
-    score = 0
-    if name == "build-fedora-appimage.sh":
-        score += 100
-    elif name == "build-appimage.sh":
-        score += 90
-    elif name.startswith("build") and "appimage" in name:
-        score += 75
-    if "appimage" in parts:
-        score += 45
-    if "packaging" in parts:
-        score += 35
-    if "fedora" in parts:
-        score += 10
-    lowered = text.casefold()
-    if score < 75 and "appimage" in lowered and ("appimagetool" in lowered or "appdir" in lowered):
-        score += 75
-    return score - len(relative.parts)
-
-
-def _find_builder(
-    archive: zipfile.ZipFile,
-    members: list[zipfile.ZipInfo],
-    root_parts: tuple[str, ...],
-) -> tuple[str | None, str | None]:
-    candidates: list[tuple[int, str, str | None]] = []
-    for info in members:
-        relative = _relative_name(info, root_parts)
-        if relative is None or info.is_dir() or relative.suffix.casefold() != ".sh":
-            continue
-        name = relative.name.casefold()
-        if "appimage" not in name and "packaging" not in {part.casefold() for part in relative.parts}:
-            continue
-        text = _read_small_text(archive, info)
-        score = _builder_score(relative, text)
-        if score >= 0:
-            candidates.append((score, relative.as_posix(), parse_version_text(text)))
-    if not candidates:
-        return None, None
-    _score, relative, version = max(candidates, key=lambda item: (item[0], -len(item[1]), item[1].casefold()))
-    return relative, version
-
-
-def _find_source_version(
-    archive: zipfile.ZipFile,
-    members: list[zipfile.ZipInfo],
-    root_parts: tuple[str, ...],
-    manifest: dict,
-    builder_version: str | None,
-    source_folder_name: str,
-) -> str | None:
-    value = manifest.get("version") if isinstance(manifest, dict) else None
-    declared = value.strip() if isinstance(value, str) and value.strip() else None
-    # A package manifest is authoritative for the application's release identity.
-    # Builder text and artifact/folder names are fallback evidence only when the
-    # package does not declare a version at all.  In particular, never promote
-    # packaging labels or even release-looking filename suffixes over an explicit
-    # suite-pythoine-extension/component/package manifest version.
-    if declared:
-        return declared
-    resolved = refine_version(builder_version, version_from_artifact_name(source_folder_name))
-    if resolved:
-        return resolved
-
-    candidates: list[tuple[int, zipfile.ZipInfo]] = []
-    for info in members:
-        relative = _relative_name(info, root_parts)
-        if relative is None or info.is_dir() or relative.suffix.casefold() != ".py" or info.file_size > MAX_METADATA_TEXT:
-            continue
-        score = -len(relative.parts)
-        if relative.name == "__init__.py":
-            score += 30
-        if relative.name == "main.py":
-            score += 25
-        if relative.parent.name.casefold() == "source":
-            score += 20
-        candidates.append((score, info))
-    for _score, info in sorted(candidates, key=lambda item: item[0], reverse=True):
-        version = parse_version_text(_read_small_text(archive, info))
-        if version:
-            return version
-    return None
 
 
 def _icon_score(relative: PurePosixPath, *, editor_id: str, app_name: str, source_folder_name: str) -> int:
@@ -367,68 +224,31 @@ def _find_icon_bytes(
     except (OSError, KeyError, RuntimeError):
         return None, None, None
 
-def inspect_editor_zip(zip_path: Path, *, python_executable: str | None = None) -> ZipEditorInspection:
-    """Inspect editor identity directly from ZIP metadata without extracting it.
-
-    0.2.3 deliberately avoids the previous full temporary extraction just to
-    render the wizard Welcome page. Only bounded manifest/version/builder text
-    and the selected application logo are read into memory; no editor code is
-    imported or executed.
-    """
-    del python_executable  # Kept for API compatibility; inspection is non-executing.
-    zip_path = zip_path.expanduser().resolve(strict=False)
-    members = validate_zip(zip_path)
-    root_parts = archive_editor_root_parts(members)
-    source_folder_name = archive_source_folder_name(zip_path, members)
-
-    try:
-        archive = zipfile.ZipFile(zip_path)
-    except (OSError, zipfile.BadZipFile) as exc:
-        raise InstallError(f"Invalid ZIP archive: {exc}") from exc
-    with archive:
-        manifest = _manifest_from_archive(archive, members, root_parts)
-        editor_id, profile = _profile_for_archive(source_folder_name, manifest, members, root_parts)
-        component_kind = str(profile.get("component_kind") or "editor")
-        # Preserve a trusted package's declared product-name spelling/casing.
-        # The catalogue still owns identity, kind, capabilities and routing; it
-        # must not rewrite a display label from technical ID/profile casing.
-        declared_name = str(manifest.get("name") or "").strip()
-        name = canonical_display_name(editor_id, declared_name or str(profile.get("name") or source_folder_name))
-        publisher_id = str(profile.get("publisher_id") or "").strip()
-        ext_source = profile.get("extensions", ())
-        if isinstance(ext_source, str):
-            ext_source = [item for item in re.split(r"[,;\s]+", ext_source) if item]
-        if not isinstance(ext_source, (list, tuple)):
-            ext_source = ()
-        extensions = tuple(dict.fromkeys(filter(None, (normalize_extension(str(item)) for item in ext_source))))
-        description = str(profile.get("description") or manifest.get("description") or "")
-        builder_relative, builder_version = _find_builder(archive, members, root_parts)
-        version = _find_source_version(archive, members, root_parts, manifest, builder_version, source_folder_name)
-        icon_bytes, icon_suffix, icon_relative = _find_icon_bytes(
-            archive,
-            members,
-            root_parts,
-            manifest,
-            editor_id=editor_id,
-            app_name=name,
-            source_folder_name=source_folder_name,
-        )
-
+def inspect_editor_zip(zip_path: Path, *, python_executable: str | None = None,
+                       ingestion: str = "ZIP inspection", attempt=None,
+                       expected_id=None, expected_version=None, expected_sha256=None) -> ZipEditorInspection:
+    """Use the mandatory ZIP acceptance engine; never guess identity/version."""
+    from .zip_acceptance import validate_application_zip
+    accepted = validate_application_zip(zip_path, ingestion=ingestion, attempt=attempt, expected_id=expected_id, expected_version=expected_version, expected_sha256=expected_sha256)
+    zip_path = accepted.path
+    members, root_parts = accepted.members, accepted.root_parts
+    manifest, profile = accepted.manifest, accepted.profile
+    editor_id = manifest["id"]
+    name = canonical_display_name(editor_id, profile["name"])
+    source_folder_name = root_parts[-1] if root_parts else zip_path.stem
+    ext_source = profile.get("extensions", ())
+    extensions = tuple(dict.fromkeys(filter(None, (normalize_extension(str(item)) for item in ext_source))))
+    icon_bytes, icon_suffix, icon_relative = accepted.icon_bytes, '.png', accepted.icon_relative
+    expanded = archive_expanded_bytes(accepted.stream(), members)
+    if sha256_file(zip_path) != accepted.digest:
+        raise InstallError("ZIP changed after validation")
     return ZipEditorInspection(
-        zip_path=zip_path,
-        archive_sha256=sha256_file(zip_path),
-        source_folder_name=source_folder_name,
-        editor_id=editor_id,
-        component_kind=component_kind,
-        publisher_id=publisher_id,
-        name=name,
-        version=version,
-        description=description,
-        extensions=extensions,
-        icon_bytes=icon_bytes,
-        icon_suffix=icon_suffix,
-        icon_relative=icon_relative,
-        builder_relative=builder_relative,
-        builder_version=builder_version,
-        expanded_bytes=archive_expanded_bytes(zip_path, members),
+        zip_path=zip_path, archive_sha256=accepted.digest,
+        source_folder_name=source_folder_name, editor_id=editor_id,
+        component_kind=manifest["component_kind"], publisher_id=manifest["publisher_id"],
+        name=name, version=manifest["version"],
+        description=str(profile.get("description") or manifest.get("description") or ""),
+        extensions=extensions, icon_bytes=icon_bytes, icon_suffix=icon_suffix,
+        icon_relative=icon_relative, builder_relative=None, builder_version=None,
+        expanded_bytes=expanded, attempt=attempt,
     )
