@@ -81,6 +81,7 @@ The index below groups the **current applications and companions** by purpose, f
 
 - **[Abskwondo](https://github.com/pythoine/abskwondo)** — Image metadata removal utility.
 - **[DoDo Pad](https://github.com/pythoine/dodo-pad)** — Live voice-to-pitch, recording and transcription application.
+- **[gitten](https://github.com/brunonlinespace/gitten)** — Lightweight standalone desktop Git client built with Python and PyQt6.
 - **[Qrawlina](https://github.com/pythoine/qrawlina)** — Website crawling and downloading utility.
 - **[Sbooqydoo](https://github.com/pythoine/sbooqydoo)** — Bookmark analysis and cleanup utility.
 - **[Youlina](https://github.com/pythoine/youlina)** — Standalone video downloader.
