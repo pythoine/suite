@@ -324,8 +324,7 @@ Repository: [https://github.com/linspectacles](https://github.com/linspectacles)
 
 Suite Pythoine is under active development.
 
-Cross-OS support is a big development milestone to achieve. Nuxpad
-works both on Linux and Windows. Many other brunonlinespace apps will follow.
+Cross-OS support is a big development milestone to achieve. Nuxpad, PortaPad, Beespector work both on Linux and Windows. Many other brunonlinespace apps will follow.
 
 Interfaces, catalogue capabilities and component support continue to
 evolve as the wider application family grows.
@@ -339,7 +338,7 @@ Website: [pythoine.neocities.org](https://pythoine.neocities.org/)
 
 # Author
 
-**[brunonlinespace (Bruno G. Machado)](https://github.com/brunonlinespace/)**
+**Bruno G. Machado [(brunonlinespace)](https://github.com/brunonlinespace/)**
 
 Suite Pythoine and the surrounding software family are independent
 open-source projects created under the brunonlinespace identity.
