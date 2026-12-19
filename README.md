@@ -339,12 +339,12 @@ Website: [pythoine.neocities.org](https://pythoine.neocities.org/)
 
 # Author
 
-**[brunonlinespace (Bruno G. Machado)](https://github.com/brunonlinespace/)**
-
 Suite Pythoine and the surrounding software family are independent
 open-source projects created under the brunonlinespace identity.
 
 Website: [brunonlinespace.neocities.org](https://brunonlinespace.neocities.org/)
+
+Copyright © 2026 Bruno G. Machado (**[brunonlinespace](https://github.com/brunonlinespace/)**).
 
 ---
 
