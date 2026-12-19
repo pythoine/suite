@@ -1,7 +1,5 @@
-"""Exact ZIP package directory allowlist. No derived names or aliases.
+"""Exact ZIP package directory allowlist. No derived names or aliases."""
 
-LinSpectacles is deliberately unchanged from 1.2.4; no ZIP mapping added.
-"""
 EXPECTED_PACKAGE_DIRECTORIES = {
     'suite-pythoine': 'suite_pythoine',
     'nuxpad': 'nuxpad2',
@@ -26,4 +24,5 @@ EXPECTED_PACKAGE_DIRECTORIES = {
     'gitten': 'gitten',
     'python-lair': 'python_lair2',
     'store-pythoine': 'store_pythoine',
+    'linspectacles': 'linspectacles',
 }

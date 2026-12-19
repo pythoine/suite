@@ -5640,7 +5640,7 @@ class SuiteWindow(QMainWindow):
         layout.addWidget(description)
         details = QLabel(
             "<a href='https://github.com/pythoine/'>https://github.com/pythoine/</a><br>"
-            "Built on Python and PyQt6, with the shared brunonlinespace pad-family interface (including RiqatonyPad).<br>"
+            "Built on Python and PyQt6, with the shared brunonlinespace pad-family interface.<br>"
             f"<b>Configuration:</b> {html.escape(str(self.runtime.config_path))}<br><br>"
             "Copyright © 2026 Bruno Machado "
             "(<a href='https://github.com/brunonlinespace/'>brunonlinespace</a>)<br>"

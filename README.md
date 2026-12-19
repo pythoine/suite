@@ -18,7 +18,7 @@ discovery, and application management in one consistent interface.
 The individual applications remain useful on their own. Suite Pythoine
 simply gives them a shared home.
 
-**Current release:** `1.3.6`
+**Current release:** `1.3.7`
 
 **Repository:** https://github.com/pythoine/suite
 
@@ -81,7 +81,7 @@ The index below groups the **current applications and companions** by purpose, f
 
 - **[Abskwondo](https://github.com/pythoine/abskwondo)** — Image metadata removal utility.
 - **[DoDo Pad](https://github.com/pythoine/dodo-pad)** — Live voice-to-pitch, recording and transcription application.
-- **[gitten](https://github.com/pythoine/gitten)** — Lightweight standalone desktop Git client built with Python and PyQt6.
+- **[gitten](https://github.com/brunonlinespace/gitten)** — Lightweight standalone desktop Git client built with Python and PyQt6.
 - **[Qrawlina](https://github.com/pythoine/qrawlina)** — Website crawling and downloading utility.
 - **[Sbooqydoo](https://github.com/pythoine/sbooqydoo)** — Bookmark analysis and cleanup utility.
 - **[Youlina](https://github.com/pythoine/youlina)** — Standalone video downloader.
@@ -324,7 +324,8 @@ Repository: [https://github.com/linspectacles](https://github.com/linspectacles)
 
 Suite Pythoine is under active development.
 
-Cross-OS support is a big development milestone to achieve. Nuxpad, PortaPad, Beespector work both on Linux and Windows. Many other brunonlinespace apps will follow.
+Cross-OS support is a big development milestone to achieve. Nuxpad
+works both on Linux and Windows. Many other brunonlinespace apps will follow.
 
 Interfaces, catalogue capabilities and component support continue to
 evolve as the wider application family grows.
@@ -338,7 +339,7 @@ Website: [pythoine.neocities.org](https://pythoine.neocities.org/)
 
 # Author
 
-**Bruno G. Machado [(brunonlinespace)](https://github.com/brunonlinespace/)**
+**[brunonlinespace (Bruno G. Machado)](https://github.com/brunonlinespace/)**
 
 Suite Pythoine and the surrounding software family are independent
 open-source projects created under the brunonlinespace identity.
