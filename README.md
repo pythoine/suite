@@ -231,57 +231,6 @@ simply because it can also be managed by Suite Pythoine.
 
 ---
 
-## Gallery
-
-**Suite Pythoine - Dashboard and application Details page**
-
-<p align="center">
-  <img
-    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-dashboard.png"
-    alt="Suite Pythoine Dashboard"
-    width="400">
-  <img
-    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-page.png"
-    alt="Suite Pythoine App Page"
-    width="400">
-  <img
-    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-versions.png"
-    alt="Suite Pythoine App Versions"
-    width="400">
-  <img
-    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-installed.png"
-    alt="Suite Pythoine Installed Apps"
-    width="400">
-</p>
-
-
-**Suite Pythoine - Installation Workflow**
-
-<p align="center">
-  <img
-    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-install-1.png"
-    alt="Suite Pythoine Installing App..."
-    width="280">
-  <img
-    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-install-2.png"
-    alt="Suite Pythoine Installing App..."
-    width="280">
-  <img
-    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-install-3.png"
-    alt="Suite Pythoine Installing App..."
-    width="280">
-  <img
-    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-install-4.png"
-    alt="Suite Pythoine Installing App..."
-    width="280">
-  <img
-    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-install-5.png"
-    alt="Suite Pythoine Installing App..."
-    width="280">
-</p>
-
----
-
 ## Design philosophy
 
 Pythoine applications share a few recurring ideas.
@@ -341,7 +290,8 @@ launching.
 Repository: **https://github.com/linspectacles/**
 
 ### Felina Fetcher
-[!NOTE] Under active development
+> [!NOTE]
+> Under active development
 
 This is a small collection of specialist tools to fetch internet content designed around
 one common user interface.
@@ -350,6 +300,57 @@ Each fetch engine does not work on its own, but rather can be used inside the ma
 through a "plug-and-play" system.
 
 Repository: **Coming Soon**
+
+---
+
+## Gallery
+
+**Suite Pythoine - Dashboard and application Details page**
+
+<p align="center">
+  <img
+    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-dashboard.png"
+    alt="Suite Pythoine Dashboard"
+    width="900">
+  <img
+    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-page.png"
+    alt="Suite Pythoine App Page"
+    width="900">
+  <img
+    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-versions.png"
+    alt="Suite Pythoine App Versions"
+    width="900">
+  <img
+    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-installed.png"
+    alt="Suite Pythoine Installed Apps"
+    width="900">
+</p>
+
+
+**Suite Pythoine - Installation Workflow**
+
+<p align="center">
+  <img
+    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-install-1.png"
+    alt="Suite Pythoine Installing App..."
+    width="280">
+  <img
+    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-install-2.png"
+    alt="Suite Pythoine Installing App..."
+    width="280">
+  <img
+    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-install-3.png"
+    alt="Suite Pythoine Installing App..."
+    width="280">
+  <img
+    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-install-4.png"
+    alt="Suite Pythoine Installing App..."
+    width="280">
+  <img
+    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-install-5.png"
+    alt="Suite Pythoine Installing App..."
+    width="280">
+</p>
 
 ---
 
