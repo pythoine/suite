@@ -77,7 +77,7 @@ The index below groups the **current applications and companions** by purpose.
 - **[Abskwondo](https://github.com/pythoine/abskwondo)** — Image metadata removal utility.
 - **[DoDo Pad](https://github.com/pythoine/dodo-pad)** — Live voice-to-pitch, recording and transcription application.
 - **[gitten](https://github.com/pythoine/gitten)** — Lightweight standalone desktop Git client built with Python and PyQt6.
-- **Pystellation (coming soon)** — A 3D source-network visualiser for exploring Python project strucutre and relationships.
+- **Pystellation (coming soon...)** — A 3D source-network visualiser for exploring Python project strucutre and relationships.
 
 ---
 
