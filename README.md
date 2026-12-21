@@ -4,9 +4,7 @@
 
 # Suite Pythoine
 
-**Your applications. Your files. One home.**
-
-**Friendly. Fast. Focused.**
+**Your applications. Your files. One home.** — **Friendly. Fast. Focused.**
 
 Suite Pythoine is a desktop application hub for the **brunonlinespace**
 software family.
@@ -81,7 +79,7 @@ The index below groups the **current applications and companions** by purpose, f
 
 - **[Abskwondo](https://github.com/pythoine/abskwondo)** — Image metadata removal utility.
 - **[DoDo Pad](https://github.com/pythoine/dodo-pad)** — Live voice-to-pitch, recording and transcription application.
-- **[gitten](https://github.com/brunonlinespace/gitten)** — Lightweight standalone desktop Git client built with Python and PyQt6.
+- **[gitten](https://github.com/pythoine/gitten)** — Lightweight standalone desktop Git client built with Python and PyQt6.
 - **[Qrawlina](https://github.com/pythoine/qrawlina)** — Website crawling and downloading utility.
 - **[Sbooqydoo](https://github.com/pythoine/sbooqydoo)** — Bookmark analysis and cleanup utility.
 - **[Youlina](https://github.com/pythoine/youlina)** — Standalone video downloader.
@@ -293,24 +291,19 @@ job in front of the user.
 
 ---
 
-# Another ecosystem
+# LinSpectacles ecosystem
 
 Suite Pythoine is designed to accommodate a growing collection of
 specialist applications and families.
 
-This includes **LinSpectacles**, the Linux inspection family.
-
-## LinSpectacles
-
-The Linux inspection family is developed as its own distinct project
-family while remaining compatible with the wider Pythoine ecosystem.
+This includes **LinSpectacles**, the Linux inspection family. This ecosystem is developed as its own distinct project family while remaining compatible with the wider Pythoine ecosystem.
 
 **LinSpectacles**
 
 > **Expose. Explore. Explain.**
 
-LinSpectacles consists of specialist Linux inspection tools and applets
-designed around focused sources and focused outputs.
+LinSpectacles consists of specialist Linux inspection tools 
+designed around focused sources and focused outputs plus a hub to connect them all.
 
 The family can remain independently developed and distributed while
 Suite Pythoine provides a bridge for discovery, installation and
@@ -362,4 +355,5 @@ independently maintained projects.
 <p align="center">
   <strong>Suite Pythoine</strong><br>
   Friendly. Fast. Focused.
+  <a href="https://pythoine.neocities.org">Visit the Website</a>
 </p>
