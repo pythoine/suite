@@ -10,18 +10,15 @@ Suite Pythoine is a desktop application hub for the **Pythoine**
 software family. This is a family of document editors, file readers, and small purposeful 
 desktop utilities sharing several interface conventions.
 
-Suite Pythoine brings together focused standalone applications, richer workspace
-editions, portable and managed installations, file routing, component
-discovery, and application management in one consistent interface.
-
-The individual applications remain useful on their own. Suite Pythoine
-simply gives them a shared home.
-
 **Current release:** `1.3.7`
 
 **Repository: https://github.com/pythoine/suite**
 
 ### What is Suite Pythoine?
+
+Suite Pythoine brings together focused standalone applications, richer workspace
+editions, portable and managed installations, file routing, component
+discovery, and application management in one consistent interface.
 
 Suite Pythoine is designed around a simple idea:
 
@@ -41,11 +38,12 @@ provides the common infrastructure around them:
 - expose application metadata and capabilities
 - keep the component catalogue independently updateable
 
-Applications remain free to run independently outside the Suite.
+The individual applications remain useful on their own and run independently outside the Suite. Suite Pythoine
+simply gives them a shared home.
 
 ---
 
-## Applications
+## Applications  — Complete index
 
 Suite Pythoine brings together independently useful applications from the **Pythoine** family. Each keeps its own purpose and can run outside the Suite — the Hub provides shared discovery, installation, management and file routing where supported.
 
