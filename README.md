@@ -39,11 +39,11 @@ provides the common infrastructure around them:
 - keep the component catalogue independently updateable
 
 The individual applications remain useful on their own and run independently outside the Suite. Suite Pythoine
-simply gives them a shared home.
+simply gives them a shared home to facilitate their management.
 
 ---
 
-## Applications  — Complete index
+## Applications  — Definitive Index
 
 Suite Pythoine brings together independently useful applications from the **Pythoine** family. Each keeps its own purpose and can run outside the Suite — the Hub provides shared discovery, installation, management and file routing where supported.
 
