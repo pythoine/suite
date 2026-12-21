@@ -239,19 +239,19 @@ simply because it can also be managed by Suite Pythoine.
   <img
     src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-dashboard.png"
     alt="Suite Pythoine Dashboard"
-    width="280">
+    width="400">
   <img
     src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-page.png"
     alt="Suite Pythoine App Page"
-    width="280">
+    width="400">
   <img
     src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-versions.png"
     alt="Suite Pythoine App Versions"
-    width="280">
+    width="400">
   <img
     src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-installed.png"
     alt="Suite Pythoine Installed Apps"
-    width="280">
+    width="400">
 </p>
 
 
@@ -341,7 +341,7 @@ launching.
 Repository: **https://github.com/linspectacles/**
 
 ### Felina Fetcher
-> [!NOTE] Under active development
+[!NOTE] Under active development
 
 This is a small collection of specialist tools to fetch internet content designed around
 one common user interface.
