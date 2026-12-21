@@ -4,7 +4,7 @@
 
 # Suite Pythoine
 
-**Your files. Uncomplicated applications. One home.** — **Friendly. Fast. Focused.**
+**Your files. Simple apps. One home.** — **Friendly. Fast. Focused.**
 
 Suite Pythoine is a desktop application hub for the **Pythoine**
 software family.
@@ -245,7 +245,7 @@ simply because it can also be managed by Suite Pythoine.
     alt="Suite Pythoine App Page"
     width="280">
   <img
-    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-version.png"
+    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-versions.png"
     alt="Suite Pythoine App Versions"
     width="280">
   <img
@@ -341,7 +341,7 @@ launching.
 Repository: **https://github.com/linspectacles/**
 
 ### Felina Fetcher
-> [!IMPORTANT] Under active development
+> [!NOTE] Under active development
 
 This is a small collection of specialist tools to fetch internet content designed around
 one common user interface.
@@ -366,7 +366,7 @@ evolve as the wider application family grows.
 The project favours deliberate incremental development over attempting
 to turn the Suite into an all-purpose desktop environment.
 
-Website: [pythoine.neocities.org](https://pythoine.neocities.org/)
+Website: **https://pythoine.neocities.org/**
 
 ---
 
