@@ -43,7 +43,7 @@ simply gives them a shared home to facilitate their management.
 
 ---
 
-## Applications  — Definitive Index
+## Applications — definitive index
 
 Suite Pythoine brings together independently useful applications from the **Pythoine** family. Each keeps its own purpose and can run outside the Suite — the Hub provides shared discovery, installation, management and file routing where supported.
 
@@ -135,7 +135,7 @@ Users can choose whichever level of application they actually need.
 
 ---
 
-## OS-level File routing
+## OS-level file routing
 
 Suite Pythoine can integrate with OS and route supported files to applications that understand
 them.
@@ -286,7 +286,7 @@ The family can remain independently developed and distributed while
 Suite Pythoine provides a bridge for discovery, installation and
 launching.
 
-Repository: **https://github.com/linspectacles/**
+Repository: **https://github.com/linspectacles**
 
 ### Felina Fetcher
 > [!NOTE]
@@ -353,7 +353,7 @@ Repository: *Coming soon...*
 
 ---
 
-## Project status
+## Project direction
 
 > [!NOTE]
 > Suite Pythoine is under active development.
@@ -372,7 +372,7 @@ to turn the Suite into an all-purpose desktop environment.
 ## Author
 
 Suite Pythoine and the surrounding software family are independent
-open-source projects created under the **[brunonlinespace](https://github.com/brunonlinespace/)** identity. You can visit my website: **https://brunonlinespace.neocities.org/**
+open-source projects created under the **[brunonlinespace](https://github.com/brunonlinespace)** identity. You can visit my website: [brunonlinespace.neocities.org](https://brunonlinespace.neocities.org/)
 
 Copyright © 2026 Bruno G. Machado
 
@@ -389,11 +389,11 @@ independently maintained sub-projects.
 
 ---
 
-## Important Links
+## Unmissable links
 
 Browse the organisation for individual applets, experiments and source releases:
 
-- **Pythoine GitHub: https://github.com/pythoine/**
+- **Pythoine GitHub: https://github.com/pythoine**
 - **Pythoine Website: https://pythoine.neocities.org**
 
 Each component repository documents its own current status, dependencies, version and usage. Suite Pythoine and its components are available here:
@@ -408,7 +408,7 @@ Additionally, AppImage and EXE-native packages are being gradually distributed.
 ---
 
 <p align="center">
-  <strong>Suite Pythoine</strong><br>
+  <strong>Suite Pythoine — Lightweight Desktop Companions</strong><br>
   Friendly. Fast. Focused.<br>
   <a href="https://pythoine.neocities.org">Visit the Website</a>
 </p>
