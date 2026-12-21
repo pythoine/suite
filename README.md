@@ -354,6 +354,6 @@ independently maintained projects.
 
 <p align="center">
   <strong>Suite Pythoine</strong><br>
-  Friendly. Fast. Focused.
+  Friendly. Fast. Focused.<br>
   <a href="https://pythoine.neocities.org">Visit the Website</a>
 </p>
