@@ -7,9 +7,10 @@
 **Your files. Simple apps. One home.** — **Friendly. Fast. Focused.**
 
 Suite Pythoine is a desktop application hub for the **Pythoine**
-software family.
+software family. This is a family of document editors, file readers, and small purposeful 
+desktop utilities sharing several interface conventions.
 
-It brings together focused standalone applications, richer workspace
+Suite Pythoine brings together focused standalone applications, richer workspace
 editions, portable and managed installations, file routing, component
 discovery, and application management in one consistent interface.
 
@@ -18,7 +19,7 @@ simply gives them a shared home.
 
 **Current release:** `1.3.7`
 
-**Repository:** https://github.com/pythoine/suite
+**Repository: https://github.com/pythoine/suite**
 
 ### What is Suite Pythoine?
 
@@ -46,7 +47,7 @@ Applications remain free to run independently outside the Suite.
 
 ## Applications
 
-Suite Pythoine brings together independently useful applications from the **Pythoine** family. Each keeps its own purpose and can run outside the Suite; the Hub provides shared discovery, installation, management and file routing where supported.
+Suite Pythoine brings together independently useful applications from the **Pythoine** family. Each keeps its own purpose and can run outside the Suite — the Hub provides shared discovery, installation, management and file routing where supported.
 
 The index below groups the **current applications and companions** by purpose.
 
@@ -94,7 +95,7 @@ Instead:
                           │
           ┌───────────────┼───────────────┐
           │               │               │
-        Pads            Desk          other families
+        Pads            Desks          Other designations
           │               │               │
    focused apps     workspaces      specialist tools
           │               │               │
@@ -119,7 +120,7 @@ The names describe different application roles.
 
 The distinction is intentional.
 
-A Desk application does not replace its Pad counterpart.
+A Desk application does not replace its Pad counterpart but instead builds upon it to expand its functionality.
 
 ```text
 MaqaronyPad   → focused Markdown editor
@@ -291,7 +292,7 @@ Repository: **https://github.com/linspectacles/**
 
 ### Felina Fetcher
 > [!NOTE]
-> Under active development
+> Coming soon...
 
 This is a small collection of specialist tools to fetch internet content designed around
 one common user interface.
@@ -299,7 +300,7 @@ one common user interface.
 Each fetch engine does not work on its own, but rather can be used inside the main app
 through a "plug-and-play" system.
 
-Repository: **Coming Soon**
+Repository: *Coming soon...*
 
 ---
 
@@ -313,16 +314,16 @@ Repository: **Coming Soon**
     alt="Suite Pythoine Dashboard"
     width="900">
   <img
+    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-installed.png"
+    alt="Suite Pythoine Installed Apps"
+    width="900">
+  <img
     src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-page.png"
     alt="Suite Pythoine App Page"
     width="900">
   <img
     src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-versions.png"
     alt="Suite Pythoine App Versions"
-    width="900">
-  <img
-    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-installed.png"
-    alt="Suite Pythoine Installed Apps"
     width="900">
 </p>
 
@@ -356,7 +357,8 @@ Repository: **Coming Soon**
 
 ## Project status
 
-Suite Pythoine is under active development.
+> [!NOTE]
+> Suite Pythoine is under active development.
 
 Cross-OS support is a big development milestone to achieve. Nuxpad, PortaPad, Beespector
 work both on Linux and Windows. Many other Pythoine apps will follow.
@@ -366,8 +368,6 @@ evolve as the wider application family grows.
 
 The project favours deliberate incremental development over attempting
 to turn the Suite into an all-purpose desktop environment.
-
-Website: **https://pythoine.neocities.org/**
 
 ---
 
@@ -395,15 +395,15 @@ independently maintained sub-projects.
 
 Browse the organisation for individual applets, experiments and source releases:
 
-- Pythoine GitHub: **https://github.com/pythoine/**
-- Pythoine Website: **https://pythoine.neocities.org**
+- **Pythoine GitHub: https://github.com/pythoine/**
+- **Pythoine Website: https://pythoine.neocities.org**
 
 Each component repository documents its own current status, dependencies, version and usage. Suite Pythoine and its components are available here:
 
-- Suite Pythoine: **https://github.com/pythoine/suite**
-- Store Pythoine: **https://github.com/pythoine/store**
+- **Suite Pythoine: https://github.com/pythoine/suite**
+- **Store Pythoine: https://github.com/pythoine/store**
 
-Suite Pythoine should work on **all Linux distributions** supporting the established requiremements.
+Suite Pythoine should work on **all Linux distributions** supporting the established requirements.
 
 Additionally, AppImage and EXE-native packages are being gradually distributed.
 
