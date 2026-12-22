@@ -82,7 +82,7 @@ The index below groups the **current applications and companions** by purpose.
 ### Integrated ecosystems
 
 - **[LinSpectacles](#LinSpectacles)** — Specialist Linux inspection tools designed around focused sources and focused outputs plus a hub to connect them all.
-- **[Felina Fetcher](#Felina Fetcher)** — Modular workbench supporting several web harvesting engines.
+- **[Felina Fetcher](#FelinaFetcher)** — Modular workbench supporting several web harvesting engines.
 
 ---
 
@@ -299,8 +299,7 @@ Repository: **https://github.com/linspectacles**
 This is a small collection of specialist tools to fetch internet content designed around
 one common user interface.
 
-Each fetch engine does not work on its own, but rather can be used inside the main app
-through a "plug-and-play" system.
+Each fetch engine does not work on its own, but rather can be used inside the main app ("plug-and-play").
 
 Repository: **https://github.com/brunonlinespace/felina-fetcher**
 
