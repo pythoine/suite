@@ -45,8 +45,8 @@ class CatalogueRoutingTests(unittest.TestCase):
         self.assertEqual(len(mimes), len(hub['mime_types']))
         self.assertEqual(len(extensions),37)
         self.assertEqual(len(mimes),24)
-        self.assertEqual(set(EXPECTED_PACKAGE_DIRECTORIES),set(profiles)-{'linspectacles'})
-        self.assertEqual(raw['catalog_revision'],23)
+        self.assertEqual(set(EXPECTED_PACKAGE_DIRECTORIES),set(profiles))
+        self.assertEqual(raw['catalog_revision'],24)
 
     def test_exact_formats_and_capabilities(self):
         profiles = catalogue.load_catalog()
@@ -141,14 +141,13 @@ class CatalogueRoutingTests(unittest.TestCase):
         self.assertIn('self.developer_mode_action.setShortcut("F12")',source)
 
     def test_readme_scope(self):
+        # Exact user-authorised 1.3.7 parent README, not an older issued baseline.
         import hashlib
-        readme=(ROOT/'README.md').read_bytes()
-        old=readme.replace(f'**Current release:** `{__version__}`'.encode(),b'**Current release:** `1.3.3`',1).replace(
-            b'## Online and offline utilities\n\n- **[Abskwondo](https://github.com/pythoine/abskwondo)** \xe2\x80\x94 Image metadata removal utility.\n- **[DoDo Pad](https://github.com/pythoine/dodo-pad)** \xe2\x80\x94 Live voice-to-pitch, recording and transcription application.\n',
-            b'## Web, bookmarks and Git utilities\n\n',1)
-        self.assertEqual(hashlib.sha256(old).hexdigest(),'177b1a96930facfb45a6c0077a297796c412f1a27e709610d258c73d6c77f7f0')
-        section=readme.decode().split('## Online and offline utilities\n\n',1)[1].split('\n---',1)[0]
-        import re
-        self.assertEqual(re.findall(r'^- \*\*\[([^]]+)\]',section,re.M),['Abskwondo','DoDo Pad','Qrawlina','Sbooqydoo','Youlina'])
+        readme = (ROOT/'README.md').read_bytes()
+        marker = f'**Current release:** `{__version__}`'.encode()
+        self.assertEqual(readme.count(marker), 1)
+        original = readme.replace(marker, b'**Current release:** `1.3.7`', 1)
+        self.assertEqual(hashlib.sha256(original).hexdigest(),
+                         '78250aa97e7751c31bd230a04646e5262560b1825e84f9ee4a68a49f0a61c5c1')
 
 if __name__=='__main__': unittest.main()

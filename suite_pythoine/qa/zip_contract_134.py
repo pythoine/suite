@@ -57,7 +57,7 @@ def run(expected_version='1.3.4'):
     assert __version__==expected_version
     assert json.loads((ROOT/'suite-pythoine-component.json').read_text())['version']==__version__
     verify_manifest()
-    verify_ui()
+    verify_ui(url_chooser=False)
     # Exercise the actual pre-wizard rejection handler without importing Qt.
     tree=ast.parse((ROOT/'suite_pythoine/app.py').read_text())
     method=next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name=='_install_editor_zip_attempt')
@@ -279,15 +279,15 @@ def run(expected_version='1.3.4'):
         print('PASS: Suite universal manifest and kind/size exceptions, exact size ceiling, four-stage single journal, independent attempts, cancellation and checksum-change refusal')
         # Every mapped application is exercised with a matching structure and
         # catalogue-declared kind. Synthetic fixtures do not prove real package compliance.
-        assert set(EXPECTED_PACKAGE_DIRECTORIES) == set(builtin_profiles()) - {'linspectacles'}
+        assert set(EXPECTED_PACKAGE_DIRECTORIES) == set(builtin_profiles())
         expected_mappings = {
             'suite-pythoine':'suite_pythoine',
             'nuxpad':'nuxpad2', 'sheepy-pad':'sheepy_pad', 'timblee-pad':'timblee_pad',
             'texdillo-pad':'texdillo_pad', 'portadesk':'portadesk', 'brunonlinespace':'brunonlinespace',
             'beespector':'beespector', 'maqaronypad':'maqarony_pad', 'portapad':'portapad',
-            'qrawlina':'qrawlina', 'riqatonypad':'riqatony_pad', 'youlina':'youlina',
+            'pystellation':'pystellation', 'riqatonypad':'riqatony_pad', 'felina-fetcher':'felina_fetcher',
             'jsts-pad':'jsts_pad', 'qapytupad':'qapytupad', 'maqaronydesk':'maqarony_desk',
-            'riqatonydesk':'riqatony_desk', 'sbooqydoo':'sbooqydoo', 'gitten':'gitten',
+            'riqatonydesk':'riqatony_desk', 'linspectacles':'linspectacles', 'gitten':'gitten',
             'python-lair':'python_lair2', 'store-pythoine':'store_pythoine', 'dodo-pad':'dodo_pad', 'abskwondo':'abskwondo',
         }
         assert EXPECTED_PACKAGE_DIRECTORIES == expected_mappings
@@ -299,6 +299,14 @@ def run(expected_version='1.3.4'):
             assert accepted.manifest['id']==cid
             bad={k.replace(directory+'/', 'wrong_package/'):v for k,v in f.items()}
             attempt('bad-mapping-'+cid,bad,'04')
+        # Former standalone identities must fail the exact-catalogue boundary.
+        for retired in ('qrawlina', 'youlina', 'sbooqydoo', 'crawlindo', 'youlindo', 'sbookypad'):
+            f={k.replace('nuxpad2/',retired+'/'):v for k,v in good.items()}
+            f[key]=json.dumps(dict(json.loads(good[key]), id=retired,
+                                   name=retired.title(), component_kind='extension',
+                                   repository='https://github.com/pythoine/'+retired,
+                                   icon=retired+'/icon.png')).encode()
+            attempt('removed-standalone-'+retired,f,'14')
         # Both superseded directories and the retired exact ID must be rejected.
         for cid, directory, obsolete in [('jsts-pad','jsts_pad','jsts-pad'), ('texdillo-pad','texdillo_pad','texdillopad')]:
             f={k.replace('nuxpad2/',directory+'/'):v for k,v in good.items()}
@@ -331,7 +339,7 @@ def run(expected_version='1.3.4'):
         from suite_pythoine.store.store_bridge import trusted_catalogue_projection
         corrected = 'brunonlinespace/brunonlinespace'
         obsolete_repo = 'pythoine/brunonlinespace'
-        assert catalog.catalog_revision(BUNDLED_CATALOG_PATH) == 23
+        assert catalog.catalog_revision(BUNDLED_CATALOG_PATH) == 24
         baseline = load_catalog()
         assert baseline['brunonlinespace'].repository == corrected
         f = {k.replace('nuxpad2/', 'brunonlinespace/'):v for k,v in good.items()}
@@ -348,13 +356,13 @@ def run(expected_version='1.3.4'):
         saved_profiles = dict(catalog.COMPONENT_PROFILES)
         try:
             with patch.object(catalog,'default_user_catalog_path',return_value=repo_cache):
-                for revision in (22,23,24):
+                for revision in (23,24,25):
                     cached['catalog_revision']=revision
                     repo_cache.write_text(json.dumps(cached))
                     assert catalog._initial_catalog() == baseline
                     assert load_catalog(repo_cache) == baseline
                 incoming = base/'repository-refresh.json'
-                cached['catalog_revision']=25
+                cached['catalog_revision']=26
                 incoming.write_text(json.dumps(cached))
                 catalog.install_verified_catalog(incoming, repo_cache)
                 assert catalog.COMPONENT_PROFILES == baseline
@@ -368,10 +376,6 @@ def run(expected_version='1.3.4'):
             catalog.COMPONENT_PROFILES.clear()
             catalog.COMPONENT_PROFILES.update(saved_profiles)
         print('PASS: corrected brunonlinespace repository, obsolete URL rejection, older/equal/newer cache and verified refresh, Store snapshot; installed-only policy unchanged')
-        # LinSpectacles has no new mapping or exception: existing behaviour retained.
-        f={k.replace('nuxpad2/','linspectacles/'):v for k,v in good.items()}
-        f[key]=json.dumps(metadata('linspectacles','linspectacles')).encode()
-        attempt('linspectacles-unchanged',f,'04')
         # Multiple independent violations must be evaluated together.
         f=edited(publisher_id='other',component_kind='reader')
         f['README.md']=b'Current release: 9.9.9\n'
@@ -406,7 +410,7 @@ def run(expected_version='1.3.4'):
             try: validate_application_zip(valid)
             except ZipAcceptanceError as exc: assert 'could not be persisted' in str(exc)
             else: raise AssertionError('Accepted without persistent record')
-        print('PASS: 23 exact mapping acceptances and 23 mismatched-directory rejections; LinSpectacles unchanged; exhaustive multi-failure and unreadable-metadata logs')
+        print('PASS: 23 exact mapping acceptances and 23 mismatched-directory rejections; LinSpectacles 1.3.7 mapping retained; exhaustive multi-failure and unreadable-metadata logs')
         # Direct import and Store bridge cannot evade the contract.
         invalid=base/'no-json.zip'
         for fn in (lambda: import_zip(invalid,apps),lambda: inspect_package(invalid)):
@@ -432,8 +436,8 @@ def run(expected_version='1.3.4'):
         assert (target/'main.py').read_bytes()==good['main.py']
         print(f'PASS: {count} ZIP inspection cases, including deferred-rule acceptance and logged rejections; direct import/Store bridge, transaction rejection and Recovery restoration')
     missing=set(builtin_profiles())-{'suite-pythoine'}-set(EXPECTED_PACKAGE_DIRECTORIES)
-    assert missing == {'linspectacles'}
-    print('NOTE: LinSpectacles intentionally remains unmapped as in 1.2.4')
+    assert not missing
+    print('PASS: every catalogue product retains an exact ZIP package mapping')
     print('NOTE: host Qt entrypoint testing, complete real application corpus and full AppImage format qualification outstanding')
 
 

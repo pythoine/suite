@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from uuid import uuid4
-from ...catalogue.component_policy import component_kind
+from ...catalogue.component_policy import component_kind, is_removed_component
 
 UNASSIGNED = 'unassigned'
 TECHNICAL_GROUPS = (('editor', 'Editors'), ('reader', 'Readers'), ('extension', 'Extensions'))
@@ -22,7 +22,7 @@ def entry_order(entry):
 
 
 def _ids(entries):
-    return list(dict.fromkeys(e.editor_id for e in sorted(entries, key=entry_order) if e.editor_id))
+    return list(dict.fromkeys(e.editor_id for e in sorted(entries, key=entry_order) if e.editor_id and not is_removed_component(e.editor_id)))
 
 
 def defaults(entries, retained=()):
@@ -34,12 +34,12 @@ def defaults(entries, retained=()):
         seen.update(ids)
         groups.append(dict(id=kind, name=name, applications=ids))
     groups.append(dict(id=UNASSIGNED, name='Unassigned', applications=list(dict.fromkeys(
-        i for i in [*_ids(entries), *retained] if i not in seen))))
+        i for i in [*_ids(entries), *retained] if i not in seen and not is_removed_component(i)))))
     return dict(schema_version=1, groups=groups)
 
 
 def reconcile(value, entries):
-    """Return a fresh usable layout, preserving absent IDs and first membership."""
+    """Return a fresh usable layout, preserving absent non-retired IDs and first membership."""
     entries = tuple(entries)
     if unsupported_schema(value) or not isinstance(value, dict) or not isinstance(value.get('groups'), list):
         return defaults(entries)
@@ -51,7 +51,7 @@ def reconcile(value, entries):
         ids = []
         for item in raw.get('applications', []) if isinstance(raw.get('applications'), list) else []:
             item = _text(item)
-            if item and item not in seen:
+            if item and item not in seen and not is_removed_component(item):
                 seen.add(item)
                 ids.append(item)
         if gid == UNASSIGNED or name.casefold() == 'unassigned':

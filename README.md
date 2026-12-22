@@ -10,7 +10,7 @@ Suite Pythoine is a desktop application hub for the **Pythoine**
 software family. This is a family of document editors, file readers, and small purposeful 
 desktop utilities sharing several interface conventions.
 
-**Current release:** `1.3.7`
+**Current release:** `1.3.9`
 
 **Repository: https://github.com/pythoine/suite**
 

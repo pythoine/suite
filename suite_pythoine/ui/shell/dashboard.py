@@ -202,80 +202,46 @@ class PalettePanel(QFrame):
         p.end()
 
 
+def local_file_drop_payloads(mime) -> list[QUrl]:
+    """Qt represents desktop file drags as local file URIs; reject web links."""
+    payloads = list(mime.urls()) if mime.hasUrls() else []
+    if not payloads and mime.hasText():
+        text = mime.text().strip()
+        if text:
+            payloads = [QUrl.fromUserInput(text)]
+    return [url for url in payloads if url.isLocalFile() and url.toLocalFile()]
+
+
 class DropBar(PalettePanel):
     payload_dropped = pyqtSignal(object, int)
-    url_choice_selected = pyqtSignal(str, str)
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent, variant="drop")
         self.setAcceptDrops(True)
         row = QHBoxLayout(self)
         row.setContentsMargins(10, 7, 10, 7)
-        self.label = QLabel("Drop a file, URL or application ZIP/AppImage here")
+        self.label = QLabel("Drop a file or application ZIP/AppImage here")
         self.label.setToolTip("Route supported files or install recognised application archives.\n"
-                              "Ctrl+Shift+B: Beespector · Ctrl+Shift+Y: Youlina · Ctrl+Shift+C: Qrawlina")
+                              "Ctrl+Shift+B: Beespector")
         self.label.setWordWrap(True)
         row.addWidget(self.label, 1)
-        self.choice_host = QWidget(self)
-        self.choice_layout = QHBoxLayout(self.choice_host)
-        self.choice_layout.setContentsMargins(0, 0, 0, 0)
-        self.choice_layout.setSpacing(4)
-        self.choice_host.hide()
-        row.addWidget(self.choice_host)
-
-
-    def clear_choices(self) -> None:
-        while self.choice_layout.count():
-            item = self.choice_layout.takeAt(0)
-            widget = item.widget()
-            if widget is not None:
-                widget.deleteLater()
-        self.choice_host.hide()
-        self.label.show()
-
-    def show_url_choices(self, url: str, choices: list[tuple[str, str]]) -> None:
-        self.clear_choices()
-        self.label.hide()
-        prompt = QLabel("Open URL with:")
-        self.choice_layout.addWidget(prompt)
-        for component_id, name in choices:
-            button = QPushButton(name)
-            button.clicked.connect(lambda _checked=False, cid=component_id, value=url: self._choose_url(cid, value))
-            self.choice_layout.addWidget(button)
-        cancel = QPushButton("Cancel")
-        cancel.clicked.connect(self.clear_choices)
-        self.choice_layout.addWidget(cancel)
-        self.choice_host.show()
-
-    def _choose_url(self, component_id: str, url: str) -> None:
-        self.clear_choices()
-        self.url_choice_selected.emit(component_id, url)
 
     def dragEnterEvent(self, event) -> None:
-        mime = event.mimeData()
-        if mime.hasUrls() or mime.hasText():
+        if local_file_drop_payloads(event.mimeData()):
             event.setDropAction(Qt.DropAction.CopyAction)
             event.accept()
         else:
             event.ignore()
 
     def dragMoveEvent(self, event) -> None:
-        mime = event.mimeData()
-        if mime.hasUrls() or mime.hasText():
+        if local_file_drop_payloads(event.mimeData()):
             event.setDropAction(Qt.DropAction.CopyAction)
             event.accept()
         else:
             event.ignore()
 
     def dropEvent(self, event) -> None:
-        mime = event.mimeData()
-        payloads = []
-        if mime.hasUrls():
-            payloads.extend(mime.urls())
-        if not payloads and mime.hasText():
-            text = mime.text().strip()
-            if text:
-                payloads.append(QUrl.fromUserInput(text))
+        payloads = local_file_drop_payloads(event.mimeData())
         if not payloads:
             event.ignore(); return
         self.payload_dropped.emit(payloads, int(event.modifiers().value))
@@ -423,7 +389,6 @@ class EditorDashboard(QWidget):
     view_toggle_requested = pyqtSignal()
     search_changed = pyqtSignal(str)
     drop_payload_requested = pyqtSignal(object, int)
-    url_choice_requested = pyqtSignal(str, str)
 
     def __init__(self, app_name: str, editors_root: Path, app_icon: Path | None = None, parent=None) -> None:
         super().__init__(parent)
@@ -478,7 +443,6 @@ class EditorDashboard(QWidget):
 
         self.drop_bar = DropBar(self)
         self.drop_bar.payload_dropped.connect(self.drop_payload_requested)
-        self.drop_bar.url_choice_selected.connect(self.url_choice_requested)
         root.addWidget(self.drop_bar)
 
         controls = QHBoxLayout()
@@ -615,9 +579,6 @@ class EditorDashboard(QWidget):
 
     def set_drop_bar_visible(self, visible: bool) -> None:
         self.drop_bar.setVisible(bool(visible))
-
-    def show_url_choices(self, url: str, choices: list[tuple[str, str]]) -> None:
-        self.drop_bar.show_url_choices(url, choices)
 
     def _search_now(self, text: str) -> None:
         self._apply()

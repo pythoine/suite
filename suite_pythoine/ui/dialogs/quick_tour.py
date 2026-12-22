@@ -18,7 +18,7 @@ Hub Details (Ctrl+S) describes Suite itself. Installed Applications (Ctrl+I) sho
     ('Your Dashboard', '''
 The Dashboard provides the application catalogue, entry points and search. File → Launch… (F5) opens the application chooser on the Dashboard and launches the displayed application on an installed App Page or Version History page. Open the sidebar with F9, return to Dashboard with Ctrl+W, and refresh discovery with Shift+F5. Choose List or Grid from Dashboard Settings. Icons and the Drop Bar have independent visibility options.
 
-Ctrl+F focuses the search belonging to your current page; Esc clears that page's search without changing your selected application. The Drop Bar supplies a convenient place to open supported files or supported URL payloads.'''),
+Ctrl+F focuses the search belonging to your current page; Esc clears that page's search without changing your selected application. The Drop Bar supplies a convenient place to open supported files or install recognised application archives.'''),
     ('Installed Applications', '''
 Ctrl+I shows the real installations found under your managed Applications folder. Portable and AppImage runtimes are shown separately, with their version and current state. Use Refresh Inventory only when you want a new filesystem discovery; typing in Search installed applications never rescans or modifies a runtime.
 

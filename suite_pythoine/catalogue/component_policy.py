@@ -7,7 +7,7 @@ T = TypeVar("T")
 
 
 _BACKEND_ONLY_COMPONENT_IDS = frozenset({"store-pythoine"})
-_REMOVED_COMPONENT_KEYS = frozenset({"markopad", "markoplus", "ricopad", "ricoplus", "texypad", "beespectorlite", "crawlindo", "youlindo", "sbookypad", "kapitulindo"})
+_REMOVED_COMPONENT_KEYS = frozenset({"markopad", "markoplus", "ricopad", "ricoplus", "texypad", "beespectorlite", "crawlindo", "youlindo", "sbookypad", "kapitulindo", "qrawlina", "youlina", "sbooqydoo"})
 
 
 

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "publisher_id": "brunonlinespace",
-  "catalog_revision": 23,
+  "catalog_revision": 24,
   "components": [
     {
       "id": "suite-pythoine",
@@ -548,93 +548,6 @@
       "config_subdir": "portadesk2"
     },
     {
-      "id": "qrawlina",
-      "name": "Qrawlina",
-      "repository": "pythoine/qrawlina",
-      "kind": "extension",
-      "publisher_id": "brunonlinespace",
-      "description": "Website crawler and download utility.",
-      "extensions": [],
-      "identity_hints": [
-        "qrawlina",
-        "Qrawlina"
-      ],
-      "appimage_prefixes": [
-        "Qrawlina"
-      ],
-      "capabilities": {
-        "routing": false,
-        "open": false,
-        "create": false
-      },
-      "config_subdir": "qrawlina",
-      "url_capabilities": {
-        "schemes": [
-          "http",
-          "https"
-        ],
-        "hosts": [],
-        "fallback": true
-      }
-    },
-    {
-      "id": "youlina",
-      "name": "Youlina",
-      "repository": "pythoine/youlina",
-      "kind": "extension",
-      "publisher_id": "brunonlinespace",
-      "description": "Standalone video downloader.",
-      "extensions": [],
-      "identity_hints": [
-        "youlina",
-        "Youlina"
-      ],
-      "appimage_prefixes": [
-        "Youlina"
-      ],
-      "capabilities": {
-        "routing": false,
-        "open": false,
-        "create": false
-      },
-      "config_subdir": "youlina",
-      "url_capabilities": {
-        "schemes": [
-          "http",
-          "https"
-        ],
-        "hosts": [
-          "youtube.com",
-          "www.youtube.com",
-          "m.youtube.com",
-          "youtu.be"
-        ],
-        "fallback": false
-      }
-    },
-    {
-      "id": "sbooqydoo",
-      "name": "Sbooqydoo",
-      "repository": "pythoine/sbooqydoo",
-      "kind": "extension",
-      "publisher_id": "brunonlinespace",
-      "description": "Bookmark analysis and cleanup utility.",
-      "extensions": [],
-      "identity_hints": [
-        "sbooqydoo",
-        "Sbooqydoo"
-      ],
-      "appimage_prefixes": [
-        "Sbooqydoo"
-      ],
-      "capabilities": {
-        "routing": false,
-        "open": false,
-        "create": false
-      },
-      "config_subdir": "sbooqydoo"
-    },
-    {
       "id": "gitten",
       "name": "gitten",
       "repository": "pythoine/gitten",
@@ -753,6 +666,50 @@
         "open": false,
         "create": false
       }
+    },
+    {
+      "id": "pystellation",
+      "name": "Pystellation",
+      "repository": "pythoine/pystellation",
+      "kind": "extension",
+      "publisher_id": "brunonlinespace",
+      "description": "Python Source Visualiser",
+      "extensions": [],
+      "identity_hints": [
+        "pystellation",
+        "Pystellation"
+      ],
+      "appimage_prefixes": [
+        "Pystellation"
+      ],
+      "capabilities": {
+        "routing": false,
+        "open": false,
+        "create": false
+      }
+    },
+    {
+      "id": "felina-fetcher",
+      "name": "Felina Fetcher",
+      "repository": "brunonlinespace/felina-fetcher",
+      "kind": "extension",
+      "publisher_id": "brunonlinespace",
+      "description": "Modular web harvesting workbench with independently installed engines.",
+      "extensions": [],
+      "identity_hints": [
+        "felina-fetcher",
+        "Felina Fetcher"
+      ],
+      "appimage_prefixes": [
+        "Felina-Fetcher",
+        "FelinaFetcher"
+      ],
+      "capabilities": {
+        "routing": false,
+        "open": false,
+        "create": false
+      },
+      "config_subdir": "felina-fetcher"
     }
   ]
 }

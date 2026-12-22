@@ -45,7 +45,7 @@ from . import APP_NAME, __version__
 from .perf_trace import begin_operation, process_start_perf, trace_set, trace_span, traced_operation
 from .config import ConfigService
 from .registry_retirement import RegistryRetirementError
-from .ui.shell.dashboard import EditorDashboard, PalettePanel
+from .ui.shell.dashboard import EditorDashboard, PalettePanel, local_file_drop_payloads
 from .install_inspection import inspect_editor_zip
 from .zip_acceptance import PUBLIC_REFUSAL, ZipAcceptanceError
 from .zip_attempt import ZipValidationAttempt
@@ -202,7 +202,7 @@ class SuiteWindow(QMainWindow):
         self.developer_mode_action.toggled.connect(self._developer_mode.toggle)
         self.developer_intake_action.triggered.connect(lambda _checked=False: self._developer_mode.request())
         self._drop_shortcuts = []
-        for sequence, target in (("Ctrl+Shift+B", "beespector"), ("Ctrl+Shift+Y", "youlina"), ("Ctrl+Shift+C", "qrawlina")):
+        for sequence, target in (("Ctrl+Shift+B", "beespector"),):
             shortcut = QShortcut(QKeySequence(sequence), self)
             shortcut.activated.connect(lambda value=target: self._arm_drop_override(value))
             self._drop_shortcuts.append(shortcut)
@@ -245,7 +245,6 @@ class SuiteWindow(QMainWindow):
         self.dashboard.sort_changed.connect(lambda mode: self.config.set("dashboard_sort", mode))
         self.dashboard.search_changed.connect(lambda text: self.config.set("dashboard_search", text))
         self.dashboard.drop_payload_requested.connect(self._handle_drop_payloads)
-        self.dashboard.url_choice_requested.connect(lambda component_id, url: self._launch_component_argument(component_id, url, next((e.name for e in self.components if e.editor_id == component_id), component_id)))
         self.stack.addWidget(self.dashboard)
         QApplication.instance().installEventFilter(self)
 
@@ -4992,7 +4991,7 @@ class SuiteWindow(QMainWindow):
         if modifiers & required != required:
             return None
         key = key_hint.casefold()
-        return {"b": "beespector", "y": "youlina", "c": "qrawlina"}.get(key)
+        return "beespector" if key == "b" else None
 
     def _launch_component_argument(self, component_id: str, value: str, label: str) -> bool:
         editor = next((entry for entry in self.components if entry.editor_id == component_id), None)
@@ -5009,48 +5008,16 @@ class SuiteWindow(QMainWindow):
         QMessageBox.critical(self, app_dialog_title("Launch Error"), f"Could not launch {label}.")
         return False
 
-    def _url_candidates(self, url: QUrl) -> list[EditorEntry]:
-        scheme = url.scheme().casefold()
-        host = url.host().casefold()
-        matches, fallbacks = [], []
-        for entry in self.extensions:
-            profile = profile_for_id(entry.editor_id)
-            if profile is None or not entry.available or scheme not in profile.url_schemes:
-                continue
-            host_match = any(host == allowed or host.endswith("." + allowed) for allowed in profile.url_hosts)
-            if host_match: matches.append(entry)
-            elif profile.url_fallback: fallbacks.append(entry)
-        return [*matches, *[item for item in fallbacks if item not in matches]]
-
-    def _route_url(self, url: QUrl, *, forced: str | None = None) -> None:
-        text = url.toString().strip()
-        if not text or url.scheme().casefold() not in {"http", "https"}:
-            QMessageBox.warning(self, app_dialog_title("Unsupported URL"), text or "The dropped value is not a supported HTTP/HTTPS URL.")
-            return
-        if forced in {"youlina", "qrawlina"}:
-            self._launch_component_argument(forced, text, "Youlina" if forced == "youlina" else "Qrawlina"); return
-        candidates = self._url_candidates(url)
-        if len(candidates) == 1:
-            self._launch_component_argument(candidates[0].editor_id, text, candidates[0].name); return
-        if len(candidates) > 1:
-            self.show_dashboard()
-            self.dashboard.show_url_choices(text, [(item.editor_id, item.name) for item in candidates])
-            self._status("Choose a URL tool from the Drop Bar.")
-            return
-        self.launcher.open_url(text)
-
     def _handle_drop_payloads(self, payloads: object, modifier_value: int = 0) -> None:
         modifiers = Qt.KeyboardModifier(modifier_value)
-        # Letter-key state is tracked while the Suite window has focus. The Drop Bar
-        # remains the discoverable non-keyboard path when an external drag source
-        # does not deliver letter key events to the target application.
+        # Letter-key state tracks the Beespector file-drop override while focused.
         key_hint = getattr(self, "_drop_letter_key", "")
         forced = self._drop_override_armed or self._drop_override_from_modifiers(modifiers, key_hint)
         self._drop_override_armed = ""
         delegate_mode = self._developer_mode.enabled
         for raw in payloads if isinstance(payloads, list) else []:
             url = raw if isinstance(raw, QUrl) else QUrl.fromUserInput(str(raw))
-            if url.isLocalFile():
+            if url.isLocalFile() and url.toLocalFile():
                 path = Path(url.toLocalFile())
                 if forced == "beespector":
                     self._launch_component_argument("beespector", str(path.resolve(strict=False)), "Beespector")
@@ -5060,8 +5027,7 @@ class SuiteWindow(QMainWindow):
                     self._developer_mode.request(path)
                 else:
                     self.route_file(path)
-            else:
-                self._route_url(url, forced=forced if forced in {"youlina", "qrawlina"} else None)
+
 
     def eventFilter(self, watched, event) -> bool:
         if (event.type() == QEvent.Type.KeyPress and event.key() == Qt.Key.Key_Escape
@@ -5127,18 +5093,17 @@ class SuiteWindow(QMainWindow):
             self._navigate_back()
             event.accept()
             return
-        if event.key() in (Qt.Key.Key_B, Qt.Key.Key_Y, Qt.Key.Key_C):
-            self._drop_letter_key = {Qt.Key.Key_B:"b", Qt.Key.Key_Y:"y", Qt.Key.Key_C:"c"}[event.key()]
+        if event.key() == Qt.Key.Key_B:
+            self._drop_letter_key = "b"
         super().keyPressEvent(event)
 
     def keyReleaseEvent(self, event) -> None:
-        if event.key() in (Qt.Key.Key_B, Qt.Key.Key_Y, Qt.Key.Key_C):
+        if event.key() == Qt.Key.Key_B:
             self._drop_letter_key = ""
         super().keyReleaseEvent(event)
 
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
-        mime = event.mimeData()
-        if mime.hasUrls() or mime.hasText():
+        if local_file_drop_payloads(event.mimeData()):
             # Especially with Shift held, KDE file managers may propose MOVE.
             # Suite only reads paths and must never consume the source file.
             event.setDropAction(Qt.DropAction.CopyAction)
@@ -5146,19 +5111,14 @@ class SuiteWindow(QMainWindow):
         else: event.ignore()
 
     def dragMoveEvent(self, event) -> None:
-        mime = event.mimeData()
-        if mime.hasUrls() or mime.hasText():
+        if local_file_drop_payloads(event.mimeData()):
             event.setDropAction(Qt.DropAction.CopyAction)
             event.accept()
         else:
             event.ignore()
 
     def dropEvent(self, event: QDropEvent) -> None:
-        mime = event.mimeData()
-        payloads = list(mime.urls()) if mime.hasUrls() else []
-        if not payloads and mime.hasText():
-            text = mime.text().strip()
-            if text: payloads = [QUrl.fromUserInput(text)]
+        payloads = local_file_drop_payloads(event.mimeData())
         if not payloads:
             event.ignore(); return
         self._handle_drop_payloads(payloads, int(event.modifiers().value))
@@ -5515,8 +5475,6 @@ class SuiteWindow(QMainWindow):
             ],
             "Drop Bar": [
                 ("Beespector Drop Override", "Ctrl+Shift+B"),
-                ("Youlina URL Drop Override", "Ctrl+Shift+Y"),
-                ("Qrawlina URL Drop Override", "Ctrl+Shift+C"),
             ],
             "Help": [
                 ("Documentation", self.documentation_action),

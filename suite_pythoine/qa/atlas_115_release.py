@@ -46,7 +46,7 @@ def verify_preservation():
                                               b'**Current release:** `1.1.3`', 1)
     assert hashlib.sha256(readme).hexdigest() == README_BASE_SHA256
 
-def verify_ui():
+def verify_ui(*, url_chooser=True):
     dashboard = (MODULE/'ui/shell/dashboard.py').read_text()
     sidebar = (MODULE/'ui/shell/sidebar_launcher.py').read_text()
     app = (MODULE/'app.py').read_text()
@@ -63,7 +63,7 @@ def verify_ui():
     assert 'self.setFixedSize(310, 214)' in dashboard
     assert 'button.clicked.connect(lambda _checked=False, sig=signal: sig.emit(self.editor))' in dashboard
     assert 'self.drop_bar.payload_dropped.connect(self.drop_payload_requested)' in dashboard
-    assert 'self.drop_bar.url_choice_selected.connect(self.url_choice_requested)' in dashboard
+    assert ('self.drop_bar.url_choice_selected.connect(self.url_choice_requested)' in dashboard) == url_chooser
     assert 'QScroller.grabGesture' in dashboard
     assert 'def _search_now' in dashboard and 'def _sort_now' in dashboard
     assert 'frame = PalettePanel(variant="sidebar")' in app

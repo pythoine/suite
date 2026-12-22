@@ -1,3 +1,16 @@
+## Suite Pythoine 1.3.9 — Retired Organisation and File-Only Drops Corrective
+
+- Reconcile saved custom groups using the existing retired-identity policy. Remove only excluded IDs; retain group names/order, active and temporarily absent supported IDs, and future-schema protection. Existing atomic reconciliation saves the cleaned preferences; no on-disk app or Recovery assets are removed.
+- Dashboard Drop Bar and window-level drag/drop accept only local files (including local file URI payloads and application ZIP/AppImage archives). Remove the residual browser URL fallback and UI/Quick Tour references. Preserve normal file routing, Developer Intake, Beespector override and copy-only drops.
+- Root README current-release marker only. Catalogue revision 24 and all component profiles remain unchanged.
+
+## Suite Pythoine 1.3.8 — Component Catalogue Refresh
+
+- Directly based on the user-designated 1.3.7 LinSpectacles source. Catalogue revision 24 adds Pystellation and Felina Fetcher as non-routing Extensions with their exact supplied identities, package-directory mappings, repositories and icons.
+- Qrawlina, Youlina and Sbooqydoo are retired standalone identities; they cannot be restored by cached catalogues or accepted as new Suite-managed applications. Existing on-disk data are not deleted or migrated to Felina Fetcher.
+- Retire URL tool selection and its two keyboard overrides. Ordinary HTTP/HTTPS drops retain the existing browser fallback. Local-file, ZIP/AppImage and Beespector drop behaviour is unchanged.
+- Preserve LinSpectacles support and the root README byte-for-byte except for its release number. Existing historical documentation and artwork are retained. Synchronise release metadata and the strict source manifest.
+
 ## Suite Pythoine 1.3.6 — Universal Factory Compatibility
 
 - Add application-owned distribution metadata to the existing root manifest for Factory 10X-05. Preserve all 37 extensions and declare the bundled catalogue's 24 MIME types, existing desktop identity, categories and legacy generated licensing metadata.
