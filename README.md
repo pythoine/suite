@@ -82,7 +82,7 @@ The index below groups the **current applications and companions** by purpose.
 ### Integrated ecosystems
 
 - **[LinSpectacles](#linspectacles)** — Specialist Linux inspection tools designed around focused sources and focused outputs plus a hub to connect them all.
-- **[Felina Fetcher](#felina-fetcher)** — Modular workbench supporting several web harvesting engines.
+- **[Felina Fetcher](#felina-fetcher)** — Modular workbench with several independently installed web harvesting engines.
 
 ---
 
@@ -274,32 +274,26 @@ job in front of the user.
 ## Integrated ecosystems
 
 Suite Pythoine is designed to accommodate a growing collection of
-specialist applications and families.
+specialist applications and families. This includes **LinSpectacles** and **Felina Fetcher**.
 
-This includes **LinSpectacles** and **Felina Fetcher**.
+These families maintain their own independent development and distribution lifecycles, while Suite Pythoine provides a bridge for discovery, installation, and launching across the wider Pythoine ecosystem.
 
 ### LinSpectacles
 > **Expose. Explore. Explain.**
 
-This ecosystem is the Linux inspection family and it is developed as its own
-distinct project family while remaining compatible with the wider Pythoine ecosystem.
+A distinct project family of Linux inspection tools designed around focused sources and focused outputs.
 
-LinSpectacles consists of specialist Linux inspection tools 
-designed around focused sources and focused outputs plus a hub to connect them all.
-
-The family can remain independently developed and distributed while
-Suite Pythoine provides a bridge for discovery, installation and
-launching.
+- **LinSpectacles Hub:** Connects the family into a single place to organise and navigate inspection applets, acting as a coordination layer rather than performing low-level inspection work by itself. It also acts as the component directly compatible with Suite Pythoine.
+- **LinSpectacles Applets:** Standalone specialist tools, each targeting a narrow slice of Linux subsystem with a focused data output. Being standalone, they can be developed and distributed independently while still plugging into the hub for a unified experience.
 
 Repository: **https://github.com/linspectacles**
 
 ### Felina Fetcher
-> **Modular web harvesting workbench with independently installed engines.**
 
-This is a small collection of specialist tools to fetch internet content designed around
-one common user interface.
+A modular web harvesting workbench for website crawling, media downloading, bookmark analysis, and more.
 
-Each fetch engine does not work on its own, but rather can be used inside the main app ("plug-and-play").
+- **Felina Fetcher — UI without built-in harvesting:** On its own, Felina Fetcher has no harvesting functionality, but acts as the graphical shell of independent scrapers. To fetch internet content, it relies on a small collection of specialist harvesting engines that users can mix and match plug-and-play. It also acts as the component directly compatible with Suite Pythoine.
+- **Felina Engines — Capacity without a standalone UI:** The harvesting engines are not designed to be run as standalone programs. Instead, they plug into Felina Fetcher so users can get a unified interface, controls, and workflow, around whichever engine selected for the job.
 
 Repository: **https://github.com/brunonlinespace/felina-fetcher**
 
