@@ -378,7 +378,7 @@ Copyright © 2026 Bruno G. Machado
 ## License
 
 See the `LICENSE` file included with the source distribution for the
-licence applicable to this repository.
+license applicable to this repository.
 
 Individual applications distributed through or recognised by
 Suite Pythoine may have their own licensing information and remain
@@ -388,7 +388,7 @@ independently maintained sub-projects.
 
 ## Unmissable links
 
-Browse the organisation for individual applets, experiments and source releases:
+Browse the organisation for individual applications, experiments and source releases:
 
 - **Pythoine GitHub: https://github.com/pythoine**
 - **Pythoine Website: https://pythoine.neocities.org**
