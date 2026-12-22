@@ -77,7 +77,12 @@ The index below groups the **current applications and companions** by purpose.
 - **[Abskwondo](https://github.com/pythoine/abskwondo)** — Image metadata removal utility.
 - **[DoDo Pad](https://github.com/pythoine/dodo-pad)** — Live voice-to-pitch, recording and transcription application.
 - **[gitten](https://github.com/pythoine/gitten)** — Lightweight standalone desktop Git client built with Python and PyQt6.
-- **Pystellation (coming soon...)** — A 3D source-network visualiser for exploring Python project strucutre and relationships.
+- **[Pystellation](https://github.com/pythoine/pystellation)** — A 3D source-network visualiser for exploring Python project strucutre and relationships.
+
+### Integrated ecosystems
+
+- **[LinSpectacles](#LinSpectacles)** — Specialist Linux inspection tools designed around focused sources and focused outputs plus a hub to connect them all.
+- **[Felina Fetcher](#Felina Fetcher)** — Modular workbench supporting several web harvesting engines.
 
 ---
 
@@ -297,7 +302,7 @@ one common user interface.
 Each fetch engine does not work on its own, but rather can be used inside the main app
 through a "plug-and-play" system.
 
-Repository: **https://github.com/felina-fetcher**
+Repository: **https://github.com/brunonlinespace/felina-fetcher**
 
 ---
 
