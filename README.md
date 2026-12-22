@@ -289,8 +289,7 @@ launching.
 Repository: **https://github.com/linspectacles**
 
 ### Felina Fetcher
-> [!NOTE]
-> Coming soon...
+> **Modular web harvesting workbench with independently installed engines.**
 
 This is a small collection of specialist tools to fetch internet content designed around
 one common user interface.
@@ -298,7 +297,7 @@ one common user interface.
 Each fetch engine does not work on its own, but rather can be used inside the main app
 through a "plug-and-play" system.
 
-Repository: *Coming soon...*
+Repository: **https://github.com/felina-fetcher**
 
 ---
 
