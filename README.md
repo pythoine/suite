@@ -152,9 +152,9 @@ Suite Pythoine **does not** currently direct file routing to Desk applications, 
 
 | Application      | File extention                                        |
 | ---------------- | ----------------------------------------------------- |
-| **Abskwondo** ✝   | `.jpg` `.jpeg` `.png` `.webp`                         |
-| **Beespector** ✝✝  | *any*                                                 |
-| **DoDo Pad** ✝    | `.wav` `.flac`                                        |
+| **Abskwondo** <sup>1</sup>   | `.jpg` `.jpeg` `.png` `.webp`                         |
+| **Beespector** <sup>2</sup>  | *any*                                                 |
+| **DoDo Pad** <sup>1</sup>    | `.wav` `.flac`                                        |
 | **JSTS Pad**     | `.js` `.jsx` `.cjs` `.mjs` `.ts` `.tsx` `.cts` `.mts` |
 | **MaqaronyPad**  | `.md` `.markdown` `.mdown` `.mkd`                     |
 | **Nuxpad**       | `.txt` `.log` `.ini` `.cfg` `.conf`                   |
@@ -163,9 +163,9 @@ Suite Pythoine **does not** currently direct file routing to Desk applications, 
 | **Timblee Pad**  | `.htm` `.html` `.css` `.xml` `.xsd` `.xsl` `.xslt`    |
 | **RiqatonyPad**  | `.rtf`                                                |
 
-✝ *These apps are not file-routing destinations.*
+<sup>1</sup> *These apps are not file-routing destinations.*
 
-✝✝ *This app can act as fallback for when file-routing is unspecified.*
+<sup>2</sup> *This app can act as fallback for when file-routing is unspecified.*
 
 Users can also retain preferred routes where multiple applications
 support the same kind of file.
