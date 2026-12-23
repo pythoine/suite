@@ -100,7 +100,7 @@ Instead:
           │               │               │
         Pads            Desks          Other designations
           │               │               │
-   focused apps     workspaces      specialist tools
+   file writers     workspaces      specialist tools
           │               │               │
           └───────────────┴───────────────┘
                           │
@@ -152,9 +152,9 @@ Suite Pythoine **does not** currently direct file routing to Desk applications, 
 
 | Application      | File extention                                        |
 | ---------------- | ----------------------------------------------------- |
-| **Abskwondo**    | `.jpg` `.jpeg` `.png` `.webp`                         |
-| **Beespector**   | *any*                                                 |
-| **DoDo Pad**     | `.wav` `.flac`                                        |
+| **Abskwondo** ✝   | `.jpg` `.jpeg` `.png` `.webp`                         |
+| **Beespector** ✝✝  | *any*                                                 |
+| **DoDo Pad** ✝    | `.wav` `.flac`                                        |
 | **JSTS Pad**     | `.js` `.jsx` `.cjs` `.mjs` `.ts` `.tsx` `.cts` `.mts` |
 | **MaqaronyPad**  | `.md` `.markdown` `.mdown` `.mkd`                     |
 | **Nuxpad**       | `.txt` `.log` `.ini` `.cfg` `.conf`                   |
@@ -163,6 +163,9 @@ Suite Pythoine **does not** currently direct file routing to Desk applications, 
 | **Timblee Pad**  | `.htm` `.html` `.css` `.xml` `.xsd` `.xsl` `.xslt`    |
 | **RiqatonyPad**  | `.rtf`                                                |
 
+✝ *These apps are not file-routing destinations.*
+
+✝✝ *This app can act as fallback for when file-routing is unspecified.*
 
 Users can also retain preferred routes where multiple applications
 support the same kind of file.
@@ -305,19 +308,19 @@ Repository: **https://github.com/brunonlinespace/felina-fetcher**
 
 <p align="center">
   <img
-    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-dashboard.png"
+    src="https://raw.githubusercontent.com/pythoine/pythoine.github.io/main/screenshots/suite/dashboard.png"
     alt="Suite Pythoine Dashboard"
     width="900">
   <img
-    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-installed.png"
+    src="https://raw.githubusercontent.com/pythoine/pythoine.github.io/main/screenshots/suite/installed.png"
     alt="Suite Pythoine Installed Apps"
     width="900">
   <img
-    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-page.png"
+    src="https://raw.githubusercontent.com/pythoine/pythoine.github.io/main/screenshots/suite/page.png"
     alt="Suite Pythoine App Page"
     width="900">
   <img
-    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-versions.png"
+    src="https://raw.githubusercontent.com/pythoine/pythoine.github.io/main/screenshots/suite/versions.png"
     alt="Suite Pythoine App Versions"
     width="900">
 </p>
@@ -327,23 +330,23 @@ Repository: **https://github.com/brunonlinespace/felina-fetcher**
 
 <p align="center">
   <img
-    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-install-1.png"
+    src="https://raw.githubusercontent.com/pythoine/pythoine.github.io/main/screenshots/suite/install-1.png"
     alt="Suite Pythoine Installing App..."
     width="280">
   <img
-    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-install-2.png"
+    src="https://raw.githubusercontent.com/pythoine/pythoine.github.io/main/screenshots/suite/install-2.png"
     alt="Suite Pythoine Installing App..."
     width="280">
   <img
-    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-install-3.png"
+    src="https://raw.githubusercontent.com/pythoine/pythoine.github.io/main/screenshots/suite/install-3.png"
     alt="Suite Pythoine Installing App..."
     width="280">
   <img
-    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-install-4.png"
+    src="https://raw.githubusercontent.com/pythoine/pythoine.github.io/main/screenshots/suite/install-4.png"
     alt="Suite Pythoine Installing App..."
     width="280">
   <img
-    src="https://raw.githubusercontent.com/pythoine/.github/main/screenshots/suite-pythoine/suite-pythoine-install-5.png"
+    src="https://raw.githubusercontent.com/pythoine/pythoine.github.io/main/screenshots/suite/install-5.png"
     alt="Suite Pythoine Installing App..."
     width="280">
 </p>
