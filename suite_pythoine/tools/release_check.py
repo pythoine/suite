@@ -1,9 +1,9 @@
-"""Target 1.3.9: cumulative ZIP, bridge and routing consistency checks."""
+"""Target 1.4.0: cumulative ZIP, bridge and routing consistency checks."""
 from suite_pythoine.qa.zip_contract_134 import run_candidate_checks
 from suite_pythoine.qa.catalogue_134_routing import CatalogueRoutingTests
 
 if __name__ == '__main__':
-    run_candidate_checks("1.3.9")
+    run_candidate_checks("1.4.0")
     import unittest
     from suite_pythoine.qa.developer_handoff_131 import DeveloperHandoffTests
     from suite_pythoine.qa.delegated_intake_132 import DelegatedIntakeTests

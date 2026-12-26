@@ -141,13 +141,13 @@ class CatalogueRoutingTests(unittest.TestCase):
         self.assertIn('self.developer_mode_action.setShortcut("F12")',source)
 
     def test_readme_scope(self):
-        # Exact user-authorised 1.3.7 parent README, not an older issued baseline.
+        # Exact user-authorised 1.3.9 manual-README baseline for 1.4.0.
         import hashlib
         readme = (ROOT/'README.md').read_bytes()
         marker = f'**Current release:** `{__version__}`'.encode()
         self.assertEqual(readme.count(marker), 1)
-        original = readme.replace(marker, b'**Current release:** `1.3.7`', 1)
+        original = readme.replace(marker, b'**Current release:** `1.3.9`', 1)
         self.assertEqual(hashlib.sha256(original).hexdigest(),
-                         '78250aa97e7751c31bd230a04646e5262560b1825e84f9ee4a68a49f0a61c5c1')
+                         '5a98cbc4bd572550aefefb175be440deb6182e68e4adc435ea0d3f0eb7e6c7e1')
 
 if __name__=='__main__': unittest.main()
