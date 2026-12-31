@@ -10,7 +10,7 @@ Suite Pythoine is a desktop application hub for the **Pythoine**
 software family. This is a family of document editors, file readers, and small purposeful 
 desktop utilities sharing several interface conventions.
 
-**Current release:** `1.4.0`
+**Current release:** `1.4.1`
 
 **Repository: https://github.com/pythoine/suite**
 
@@ -77,6 +77,7 @@ The index below groups the **current applications and companions** by purpose.
 - **[Abskwondo](https://github.com/pythoine/abskwondo)** — Image metadata removal utility.
 - **[DoDo Pad](https://github.com/pythoine/dodo-pad)** — Live voice-to-pitch, recording and transcription application.
 - **[gitten](https://github.com/pythoine/gitten)** — Lightweight standalone desktop Git client built with Python and PyQt6.
+- **[Mosayq Pad](https://github.com/pythoine/mosayq-pad)** — Offline, colour-organised notes and checklists with local SQLite storage.
 - **[Pystellation](https://github.com/pythoine/pystellation)** — A 3D source-network visualiser for exploring Python project strucutre and relationships.
 
 ### Integrated ecosystems

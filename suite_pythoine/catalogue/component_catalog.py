@@ -39,6 +39,7 @@ _BUNDLED_CATALOG_ICONS = {
     "linspectacles": "linspectacles.png",
     "pystellation": "pystellation.png",
     "felina-fetcher": "felina-fetcher.png",
+    "mosayq-pad": "mosayq-pad.png",
     "gitten": "gitten.png",
     "store-pythoine": "store-pythoine.png",
 }
@@ -170,7 +171,7 @@ def load_catalog(path: Path | None = None) -> dict[str, ComponentProfile]:
         # A stale higher-revision catalogue must not restore old repository
         # destinations for the known, explicitly moved products.
         if component_id in bundled_repositories and (
-            component_id in {"texdillo-pad", "brunonlinespace", "pystellation", "felina-fetcher"} or not repository
+            component_id in {"texdillo-pad", "brunonlinespace", "pystellation", "felina-fetcher", "mosayq-pad"} or not repository
             or repository.split("/", 1)[0] in {"brunonlinespace", "suite-pythoine"}
             or (component_id == "suite-pythoine" and repository == "pythoine/suite-pythoine")
             or (component_id == "store-pythoine" and repository == "pythoine/store-pythoine")
@@ -217,11 +218,11 @@ def load_catalog(path: Path | None = None) -> dict[str, ComponentProfile]:
             lifecycle=lifecycle,
         )
     missing_replacements = replaced_ids - result.keys()
-    # A pre-1.3.8 independently refreshed catalogue may have a higher
-    # revision but lack the newly supported products. Preserve its unrelated
-    # entries while supplying these two known bundled profiles.
+    # A previously refreshed catalogue may have a higher revision but lack
+    # newly supported products. Preserve unrelated entries while supplying
+    # these known bundled profiles.
     if path is not None and Path(path).resolve() != BUNDLED_CATALOG_PATH.resolve():
-        missing_replacements |= {"pystellation", "felina-fetcher"} - result.keys()
+        missing_replacements |= {"pystellation", "felina-fetcher", "mosayq-pad"} - result.keys()
     if missing_replacements:
         # Preserve independent catalogue updates; restore only current bundled
         # identities omitted by a higher-revision pre-rename catalogue.

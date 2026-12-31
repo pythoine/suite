@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "publisher_id": "brunonlinespace",
-  "catalog_revision": 24,
+  "catalog_revision": 25,
   "components": [
     {
       "id": "suite-pythoine",
@@ -710,6 +710,28 @@
         "create": false
       },
       "config_subdir": "felina-fetcher"
+    },
+    {
+      "id": "mosayq-pad",
+      "name": "Mosayq Pad",
+      "repository": "pythoine/mosayq-pad",
+      "kind": "extension",
+      "publisher_id": "brunonlinespace",
+      "description": "Offline, colour-organised notes and checklists with local SQLite storage.",
+      "extensions": [],
+      "identity_hints": [
+        "mosayq-pad",
+        "Mosayq Pad"
+      ],
+      "appimage_prefixes": [
+        "Mosayq-Pad",
+        "MosayqPad"
+      ],
+      "capabilities": {
+        "routing": false,
+        "open": false,
+        "create": false
+      }
     }
   ]
 }

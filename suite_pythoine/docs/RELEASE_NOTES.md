@@ -1,3 +1,9 @@
+## Suite Pythoine 1.4.1 — Mosayq Pad and universal ZIP ceiling
+
+- Recognise Mosayq Pad as a standalone non-routing Extension, with its exact trusted identity, repository, package directory and 256 × 256 catalogue icon. Catalogue revision 25.
+- Add its actual application description to the README under Online and offline utilities. No other README changes apart from the release number.
+- Apply one 10,000,000-byte compressed ZIP ceiling to all components, including Suite itself; retain the explicit hub kind and other acceptance rules.
+
 ## Suite Pythoine 1.3.9 — Retired Organisation and File-Only Drops Corrective
 
 - Reconcile saved custom groups using the existing retired-identity policy. Remove only excluded IDs; retain group names/order, active and temporarily absent supported IDs, and future-schema protection. Existing atomic reconciliation saves the cleaned preferences; no on-disk app or Recovery assets are removed.

@@ -16,7 +16,8 @@ from suite_pythoine.store.store_bridge import trusted_catalogue_projection
 ROOT = catalog.BUNDLED_CATALOG_PATH.parent.parent
 RETIRED = ('qrawlina', 'youlina', 'sbooqydoo', 'crawlindo', 'youlindo', 'sbookypad')
 NEW = {'pystellation': ('Pystellation', 'pythoine/pystellation', 'pystellation'),
-       'felina-fetcher': ('Felina Fetcher', 'brunonlinespace/felina-fetcher', 'felina_fetcher')}
+       'felina-fetcher': ('Felina Fetcher', 'brunonlinespace/felina-fetcher', 'felina_fetcher'),
+       'mosayq-pad': ('Mosayq Pad', 'pythoine/mosayq-pad', 'mosayq_pad')}
 
 
 class ComponentRefreshTests(unittest.TestCase):
@@ -33,6 +34,11 @@ class ComponentRefreshTests(unittest.TestCase):
             self.assertEqual(_identity_from_filename(Path(name.replace(' ','-')+'-2.0.0-x86_64.AppImage'))[:5],
                              (cid,'extension',name,'brunonlinespace','2.0.0'))
         self.assertEqual(EXPECTED_PACKAGE_DIRECTORIES['linspectacles'], 'linspectacles')
+        self.assertIsNone(profiles['mosayq-pad'].config_subdir)
+        self.assertEqual(profiles['mosayq-pad'].description,
+                         'Offline, colour-organised notes and checklists with local SQLite storage.')
+        import struct
+        self.assertEqual(struct.unpack('>II', catalog.bundled_catalog_icon_path('mosayq-pad').read_bytes()[16:24]), (256, 256))
 
     def test_retired_identity_and_high_revision_cache(self):
         payload = json.loads(catalog.BUNDLED_CATALOG_PATH.read_text())

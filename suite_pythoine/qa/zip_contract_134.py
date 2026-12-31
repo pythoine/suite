@@ -162,7 +162,7 @@ def run(expected_version='1.3.4'):
         attempt('case-deps',renamed('nuxpad2/requirements.txt','Requirements.txt'),'32')
         attempt('wrong-format',raw=b'not a ZIP',rule='F03')
         attempt('wrong-suffix',suffix='.rar',rule='F01')
-        attempt('oversize-invalid-format',raw=b'\0'*10_000_001,rule='F03')
+        attempt('oversize-invalid-format',raw=b'\0'*10_000_001,rule='45')
         attempt('traversal',good|{'../outside':b''},'Unsafe archive path')
         attempt('sheepy-renamed',{'main.py':b'from sheepy_pad import app','nuxpad2/__init__.py':b'APP_VERSION="0.5.1"'},'01')
         attempt('timblee-empty',{'main.py':b'','timblee-pad/__init__.py':b'APP_VERSION="0.5.1000"','timblee-pad/assets/icons/qrawlina.png':b''},'01')
@@ -216,15 +216,23 @@ def run(expected_version='1.3.4'):
         assert not (ROOT/legacy_key).exists()
         hub[hub_key]=json.dumps(metadata('suite-pythoine','suite_pythoine')).encode()
         from suite_pythoine.zip_attempt import ZipValidationAttempt
-        path=archive(base/'hub-boundary.zip',sized('scratch',hub,20_000_000),compression=zipfile.ZIP_STORED)
+        path=archive(base/'hub-boundary.zip',sized('scratch',hub,10_000_000),compression=zipfile.ZIP_STORED)
         before=set(logs.glob('*.json'))
         result=validate_application_zip(path)
         assert result.manifest['id']=='suite-pythoine'
         rec=json.loads((set(logs.glob('*.json'))-before).pop().read_text())
-        assert rec['checks']['45']['status']=='PASS' and rec['size_limit_bytes']==20_000_000
+        assert rec['checks']['45']['status']=='PASS' and rec['size_limit_bytes']==10_000_000
         assert all(rec['checks'][rule]['status']=='PASS' for rule in ('02','04','10','11','12','14'))
         assert rec['archive_sha256']==hashlib.sha256(path.read_bytes()).hexdigest()
-        attempt('hub-over-ceiling',sized('scratch',hub,20_000_001),'45',compression=zipfile.ZIP_STORED)
+        # Oversized input is hashed for the journal but not parsed/decompressed,
+        # irrespective of its declared identity or former 20 MB eligibility.
+        for label, payload, size in [('hub-over-ceiling',hub,10_000_001),
+                                     ('hub-former-ceiling',hub,20_000_000),
+                                     ('component-over-ceiling',good,10_000_001)]:
+            oversized = sized('scratch',payload,size)
+            with patch('suite_pythoine.zip_acceptance.zipfile.is_zipfile', side_effect=AssertionError('Oversized archive must not be parsed')) as parser:
+                attempt(label,oversized,'45',compression=zipfile.ZIP_STORED)
+                parser.assert_not_called()
         attempt('hub-wrong-manifest',{legacy_key if k==hub_key else k:v for k,v in hub.items()},'02')
         attempt('component-hub-manifest',{legacy_key if k==key else k:v for k,v in good.items()},'02')
         attempt('hub-both-manifests',hub|{legacy_key:hub[hub_key]},'01')
@@ -276,7 +284,7 @@ def run(expected_version='1.3.4'):
         failed.finish('FAILED','Validation stage journal write failed')
         paths=set(logs.glob('*.json'))-before; assert len(paths)==1
         assert json.loads(paths.pop().read_text())['installation_outcome']=='FAILED'
-        print('PASS: Suite universal manifest and kind/size exceptions, exact size ceiling, four-stage single journal, independent attempts, cancellation and checksum-change refusal')
+        print('PASS: Suite universal manifest and hub kind, universal 10,000,000-byte size ceiling, four-stage single journal, independent attempts, cancellation and checksum-change refusal')
         # Every mapped application is exercised with a matching structure and
         # catalogue-declared kind. Synthetic fixtures do not prove real package compliance.
         assert set(EXPECTED_PACKAGE_DIRECTORIES) == set(builtin_profiles())
@@ -286,6 +294,7 @@ def run(expected_version='1.3.4'):
             'texdillo-pad':'texdillo_pad', 'portadesk':'portadesk', 'brunonlinespace':'brunonlinespace',
             'beespector':'beespector', 'maqaronypad':'maqarony_pad', 'portapad':'portapad',
             'pystellation':'pystellation', 'riqatonypad':'riqatony_pad', 'felina-fetcher':'felina_fetcher',
+            'mosayq-pad':'mosayq_pad',
             'jsts-pad':'jsts_pad', 'qapytupad':'qapytupad', 'maqaronydesk':'maqarony_desk',
             'riqatonydesk':'riqatony_desk', 'linspectacles':'linspectacles', 'gitten':'gitten',
             'python-lair':'python_lair2', 'store-pythoine':'store_pythoine', 'dodo-pad':'dodo_pad', 'abskwondo':'abskwondo',
@@ -339,7 +348,7 @@ def run(expected_version='1.3.4'):
         from suite_pythoine.store.store_bridge import trusted_catalogue_projection
         corrected = 'brunonlinespace/brunonlinespace'
         obsolete_repo = 'pythoine/brunonlinespace'
-        assert catalog.catalog_revision(BUNDLED_CATALOG_PATH) == 24
+        assert catalog.catalog_revision(BUNDLED_CATALOG_PATH) == 25
         baseline = load_catalog()
         assert baseline['brunonlinespace'].repository == corrected
         f = {k.replace('nuxpad2/', 'brunonlinespace/'):v for k,v in good.items()}
@@ -356,13 +365,13 @@ def run(expected_version='1.3.4'):
         saved_profiles = dict(catalog.COMPONENT_PROFILES)
         try:
             with patch.object(catalog,'default_user_catalog_path',return_value=repo_cache):
-                for revision in (23,24,25):
+                for revision in (24,25,26):
                     cached['catalog_revision']=revision
                     repo_cache.write_text(json.dumps(cached))
                     assert catalog._initial_catalog() == baseline
                     assert load_catalog(repo_cache) == baseline
                 incoming = base/'repository-refresh.json'
-                cached['catalog_revision']=26
+                cached['catalog_revision']=27
                 incoming.write_text(json.dumps(cached))
                 catalog.install_verified_catalog(incoming, repo_cache)
                 assert catalog.COMPONENT_PROFILES == baseline
@@ -410,7 +419,7 @@ def run(expected_version='1.3.4'):
             try: validate_application_zip(valid)
             except ZipAcceptanceError as exc: assert 'could not be persisted' in str(exc)
             else: raise AssertionError('Accepted without persistent record')
-        print('PASS: 23 exact mapping acceptances and 23 mismatched-directory rejections; LinSpectacles 1.3.7 mapping retained; exhaustive multi-failure and unreadable-metadata logs')
+        print('PASS: 24 exact mapping acceptances and 24 mismatched-directory rejections; LinSpectacles 1.3.7 mapping retained; exhaustive multi-failure and unreadable-metadata logs')
         # Direct import and Store bridge cannot evade the contract.
         invalid=base/'no-json.zip'
         for fn in (lambda: import_zip(invalid,apps),lambda: inspect_package(invalid)):

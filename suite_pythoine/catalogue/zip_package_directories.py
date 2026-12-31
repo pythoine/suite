@@ -24,4 +24,5 @@ EXPECTED_PACKAGE_DIRECTORIES = {
     'linspectacles': 'linspectacles',
     'pystellation': 'pystellation',
     'felina-fetcher': 'felina_fetcher',
+    'mosayq-pad': 'mosayq_pad',
 }

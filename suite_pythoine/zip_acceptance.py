@@ -27,7 +27,6 @@ from .installer import InstallError, validate_zip, _is_symlink, _read_symlink_ta
 from .storage_layout import editors_root_default
 
 MAX_ZIP_BYTES = 10_000_000
-MAX_HUB_ZIP_BYTES = 20_000_000
 NEW_RULES = ("1.1", "1.4", "1.5", "1.6", "2.1", "2.2", "2.4", "2.5", "3.1", "3.2", "3.3", "3.4", "3.5", "4.2", "4.3", "6.1", "6.2")
 MANIFEST_NAME = 'suite-pythoine-component.json'
 HUB_ID = 'suite-pythoine'
@@ -194,9 +193,9 @@ def validate_application_zip(path: Path, *, ingestion: str = 'ZIP inspection', e
             raise ZipAcceptanceError('A regular package file is required')
         record['compressed_bytes'] = info.st_size
         record['size_limit_bytes'] = MAX_ZIP_BYTES
-        check(46, True, 'Size checked before ZIP inspection; absolute ceiling 20,000,000 bytes')
-        if info.st_size > MAX_HUB_ZIP_BYTES:
-            check(45, False, 'Absolute ZIP ceiling 20,000,000 bytes exceeded')
+        check(46, True, 'Size checked before ZIP inspection; absolute ceiling 10,000,000 bytes')
+        if info.st_size > MAX_ZIP_BYTES:
+            check(45, False, 'Absolute ZIP ceiling 10,000,000 bytes exceeded')
             # Hash raw bytes only; never parse or decompress oversized archives.
             digestor = hashlib.sha256()
             with path.open('rb') as handle:
@@ -206,18 +205,18 @@ def validate_application_zip(path: Path, *, ingestion: str = 'ZIP inspection', e
             record['checksum_status'] = 'PASS'
             raise ZipAcceptanceError('ZIP rule 45: Absolute ZIP size limit exceeded')
         with path.open('rb') as handle:
-            data = handle.read(MAX_HUB_ZIP_BYTES + 1)
+            data = handle.read(MAX_ZIP_BYTES + 1)
             digestor = hashlib.sha256(data)
-            if len(data) > MAX_HUB_ZIP_BYTES:
+            if len(data) > MAX_ZIP_BYTES:
                 for chunk in iter(lambda: handle.read(1024 * 1024), b''):
                     digestor.update(chunk)
         digest = digestor.hexdigest()
         record['archive_sha256'] = digest
         record['checksum_status'] = 'PASS'
         record['compressed_bytes'] = len(data)
-        check(45, len(data) <= MAX_ZIP_BYTES, '10,000,000 bytes unless exact Suite identity qualifies for the size exception')
-        if len(data) > MAX_HUB_ZIP_BYTES:
-            check(45, False, 'Absolute ZIP ceiling 20,000,000 bytes exceeded')
+        check(45, len(data) <= MAX_ZIP_BYTES, 'Universal ZIP size ceiling: 10,000,000 bytes')
+        if len(data) > MAX_ZIP_BYTES:
+            check(45, False, 'Absolute ZIP ceiling 10,000,000 bytes exceeded')
             raise ZipAcceptanceError('ZIP rule 45: Absolute ZIP size limit exceeded during read')
         is_zip = zipfile.is_zipfile(BytesIO(data))
         check('F03', is_zip and extension_ok, 'Actual ZIP format must match the extension')
@@ -335,10 +334,6 @@ def validate_application_zip(path: Path, *, ingestion: str = 'ZIP inspection', e
                     else:
                         init = [i for p, i in entries if p == (expected, '__init__.py') and _regular(i)]
                         check('2.5', len(init) == 1, f'Exact regular {expected}/__init__.py required')
-                # Only the exact declared ID can qualify for the size exception.
-                limit = MAX_HUB_ZIP_BYTES if (cid == HUB_ID and profile is not None and manifest_name == MANIFEST_NAME and pub == 'brunonlinespace' and kind == 'hub' and profile['component_kind'] == 'hub') else MAX_ZIP_BYTES
-                record['size_limit_bytes'] = limit
-                check(45, len(data) <= limit, f'Maximum ZIP size for declared ID: {limit:,} bytes')
                 icon = manifest.get('icon')
                 declared = isinstance(icon, str) and bool(icon)
                 check('3.1', declared, 'Explicit icon path required')

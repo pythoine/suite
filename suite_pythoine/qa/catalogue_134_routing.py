@@ -46,7 +46,7 @@ class CatalogueRoutingTests(unittest.TestCase):
         self.assertEqual(len(extensions),37)
         self.assertEqual(len(mimes),24)
         self.assertEqual(set(EXPECTED_PACKAGE_DIRECTORIES),set(profiles))
-        self.assertEqual(raw['catalog_revision'],24)
+        self.assertEqual(raw['catalog_revision'],25)
 
     def test_exact_formats_and_capabilities(self):
         profiles = catalogue.load_catalog()
@@ -141,13 +141,17 @@ class CatalogueRoutingTests(unittest.TestCase):
         self.assertIn('self.developer_mode_action.setShortcut("F12")',source)
 
     def test_readme_scope(self):
-        # Exact user-authorised 1.3.9 manual-README baseline for 1.4.0.
+        # Exact user-authorised 1.4.0 baseline plus the single approved Mosayq entry.
         import hashlib
         readme = (ROOT/'README.md').read_bytes()
         marker = f'**Current release:** `{__version__}`'.encode()
         self.assertEqual(readme.count(marker), 1)
-        original = readme.replace(marker, b'**Current release:** `1.3.9`', 1)
+        entry = b'- **[Mosayq Pad](https://github.com/pythoine/mosayq-pad)** \xe2\x80\x94 Offline, colour-organised notes and checklists with local SQLite storage.\n'
+        self.assertEqual(readme.count(entry), 1)
+        utilities = readme.split(b"### Online and offline utilities\n", 1)[1].split(b"\n### Integrated ecosystems", 1)[0]
+        self.assertIn(entry, utilities)
+        original = readme.replace(marker, b'**Current release:** `1.4.0`', 1).replace(entry, b'', 1)
         self.assertEqual(hashlib.sha256(original).hexdigest(),
-                         '5a98cbc4bd572550aefefb175be440deb6182e68e4adc435ea0d3f0eb7e6c7e1')
+                         '7d12378226f179e219dd63808cbe63b7238a049639e0123564710dd63c226259')
 
 if __name__=='__main__': unittest.main()
