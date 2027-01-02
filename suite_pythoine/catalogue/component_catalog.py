@@ -22,7 +22,7 @@ _BUNDLED_CATALOG_ICONS = {
     "brunonlinespace": "brunonlinespace.png",
     "portapad": "portapad.png",
     "portadesk": "portadesk.png",
-    "qapytupad": "qapytupad.png",
+    "qapyturrinco": "qapyturrinco.png",
     "sheepy-pad": "sheepy-pad.png",
     "timblee-pad": "timblee-pad.png",
     "jsts-pad": "jsts-pad.png",
@@ -141,8 +141,7 @@ def load_catalog(path: Path | None = None) -> dict[str, ComponentProfile]:
         raise ValueError("Component catalogue does not contain a components list.")
     result: dict[str, ComponentProfile] = {}
     replaced_ids: set[str] = set()
-    retired_replacements = {"texypad": "texdillo-pad", "texdillopad": "texdillo-pad",
-                            "kapitulindo": "qapytupad"}
+    retired_replacements = {"texypad": "texdillo-pad", "texdillopad": "texdillo-pad"}
     bundled_repositories = {row["id"]: row.get("repository")
                             for row in _load_payload(BUNDLED_CATALOG_PATH)["components"]}
     for raw in raw_components:
@@ -171,7 +170,7 @@ def load_catalog(path: Path | None = None) -> dict[str, ComponentProfile]:
         # A stale higher-revision catalogue must not restore old repository
         # destinations for the known, explicitly moved products.
         if component_id in bundled_repositories and (
-            component_id in {"texdillo-pad", "brunonlinespace", "pystellation", "felina-fetcher", "mosayq-pad"} or not repository
+            component_id in {"texdillo-pad", "brunonlinespace", "pystellation", "felina-fetcher", "mosayq-pad", "qapyturrinco"} or not repository
             or repository.split("/", 1)[0] in {"brunonlinespace", "suite-pythoine"}
             or (component_id == "suite-pythoine" and repository == "pythoine/suite-pythoine")
             or (component_id == "store-pythoine" and repository == "pythoine/store-pythoine")
@@ -222,7 +221,7 @@ def load_catalog(path: Path | None = None) -> dict[str, ComponentProfile]:
     # newly supported products. Preserve unrelated entries while supplying
     # these known bundled profiles.
     if path is not None and Path(path).resolve() != BUNDLED_CATALOG_PATH.resolve():
-        missing_replacements |= {"pystellation", "felina-fetcher", "mosayq-pad"} - result.keys()
+        missing_replacements |= {"pystellation", "felina-fetcher", "mosayq-pad", "qapyturrinco"} - result.keys()
     if missing_replacements:
         # Preserve independent catalogue updates; restore only current bundled
         # identities omitted by a higher-revision pre-rename catalogue.

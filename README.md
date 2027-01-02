@@ -10,7 +10,7 @@ Suite Pythoine is a desktop application hub for the **Pythoine**
 software family. This is a family of document editors, file readers, and small purposeful 
 desktop utilities sharing several interface conventions.
 
-**Current release:** `1.4.1`
+**Current release:** `1.4.2`
 
 **Repository: https://github.com/pythoine/suite**
 
@@ -68,9 +68,9 @@ The index below groups the **current applications and companions** by purpose.
 ### Reading and file inspection
 
 - **[Beespector](https://github.com/pythoine/beespector)** — Read-only binary and hexadecimal file inspection with metadata, signature analysis and exact two-file comparison.
-- **[QapytuPad](https://github.com/pythoine/qapytupad)** — EPUB reader with contents navigation, cross-chapter search and an optional personal book Library.
 - **[PortaDesk](https://github.com/pythoine/portadesk)** — Read-only PDF reader and managed local PDF library.
 - **[PortaPad](https://github.com/pythoine/portapad)** — Focused PDF reader with document navigation, contents, search and a built-in multi-file joiner.
+- **[Qapyturrinco](https://github.com/pythoine/qapyturrinco)** — EPUB reader with contents navigation, cross-chapter search and an optional personal book Library.
 
 ### Online and offline utilities
 
@@ -82,8 +82,8 @@ The index below groups the **current applications and companions** by purpose.
 
 ### Integrated ecosystems
 
-- **[LinSpectacles](#linspectacles)** — Specialist Linux inspection tools designed around focused sources and focused outputs plus a hub to connect them all.
 - **[Felina Fetcher](#felina-fetcher)** — Modular workbench with several independently installed web harvesting engines.
+- **[LinSpectacles](#linspectacles)** — Specialist Linux inspection tools designed around focused sources and focused outputs plus a hub to connect them all.
 
 ---
 

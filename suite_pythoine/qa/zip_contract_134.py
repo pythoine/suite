@@ -295,7 +295,7 @@ def run(expected_version='1.3.4'):
             'beespector':'beespector', 'maqaronypad':'maqarony_pad', 'portapad':'portapad',
             'pystellation':'pystellation', 'riqatonypad':'riqatony_pad', 'felina-fetcher':'felina_fetcher',
             'mosayq-pad':'mosayq_pad',
-            'jsts-pad':'jsts_pad', 'qapytupad':'qapytupad', 'maqaronydesk':'maqarony_desk',
+            'jsts-pad':'jsts_pad', 'qapyturrinco':'qapyturrinco', 'maqaronydesk':'maqarony_desk',
             'riqatonydesk':'riqatony_desk', 'linspectacles':'linspectacles', 'gitten':'gitten',
             'python-lair':'python_lair2', 'store-pythoine':'store_pythoine', 'dodo-pad':'dodo_pad', 'abskwondo':'abskwondo',
         }
@@ -309,7 +309,7 @@ def run(expected_version='1.3.4'):
             bad={k.replace(directory+'/', 'wrong_package/'):v for k,v in f.items()}
             attempt('bad-mapping-'+cid,bad,'04')
         # Former standalone identities must fail the exact-catalogue boundary.
-        for retired in ('qrawlina', 'youlina', 'sbooqydoo', 'crawlindo', 'youlindo', 'sbookypad'):
+        for retired in ('qrawlina', 'youlina', 'sbooqydoo', 'crawlindo', 'youlindo', 'sbookypad', 'qapytupad', 'kapitulindo', 'qapypad', 'kapipad'):
             f={k.replace('nuxpad2/',retired+'/'):v for k,v in good.items()}
             f[key]=json.dumps(dict(json.loads(good[key]), id=retired,
                                    name=retired.title(), component_kind='extension',
@@ -348,7 +348,7 @@ def run(expected_version='1.3.4'):
         from suite_pythoine.store.store_bridge import trusted_catalogue_projection
         corrected = 'brunonlinespace/brunonlinespace'
         obsolete_repo = 'pythoine/brunonlinespace'
-        assert catalog.catalog_revision(BUNDLED_CATALOG_PATH) == 25
+        assert catalog.catalog_revision(BUNDLED_CATALOG_PATH) == 26
         baseline = load_catalog()
         assert baseline['brunonlinespace'].repository == corrected
         f = {k.replace('nuxpad2/', 'brunonlinespace/'):v for k,v in good.items()}
@@ -365,13 +365,13 @@ def run(expected_version='1.3.4'):
         saved_profiles = dict(catalog.COMPONENT_PROFILES)
         try:
             with patch.object(catalog,'default_user_catalog_path',return_value=repo_cache):
-                for revision in (24,25,26):
+                for revision in (25,26,27):
                     cached['catalog_revision']=revision
                     repo_cache.write_text(json.dumps(cached))
                     assert catalog._initial_catalog() == baseline
                     assert load_catalog(repo_cache) == baseline
                 incoming = base/'repository-refresh.json'
-                cached['catalog_revision']=27
+                cached['catalog_revision']=28
                 incoming.write_text(json.dumps(cached))
                 catalog.install_verified_catalog(incoming, repo_cache)
                 assert catalog.COMPONENT_PROFILES == baseline

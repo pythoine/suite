@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "publisher_id": "brunonlinespace",
-  "catalog_revision": 25,
+  "catalog_revision": 26,
   "components": [
     {
       "id": "suite-pythoine",
@@ -369,21 +369,21 @@
       }
     },
     {
-      "id": "qapytupad",
-      "name": "QapytuPad",
-      "repository": "pythoine/qapytupad",
+      "id": "qapyturrinco",
+      "name": "Qapyturrinco",
+      "repository": "pythoine/qapyturrinco",
       "kind": "reader",
       "publisher_id": "brunonlinespace",
-      "description": "A lightweight EPUB reader.",
+      "description": "A lightweight read-only EPUB reader and personal book organiser.",
       "extensions": [
         ".epub"
       ],
       "identity_hints": [
-        "qapytupad",
-        "QapytuPad"
+        "qapyturrinco",
+        "Qapyturrinco"
       ],
       "appimage_prefixes": [
-        "QapytuPad"
+        "Qapyturrinco"
       ],
       "mime_types": [
         "application/epub+zip"
@@ -393,7 +393,7 @@
         "open": true,
         "create": false
       },
-      "config_subdir": "qapytupad"
+      "config_subdir": "qapyturrinco"
     },
     {
       "id": "portapad",

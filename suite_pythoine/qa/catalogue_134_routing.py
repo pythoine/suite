@@ -24,7 +24,7 @@ EXPECTED = {
     'timblee-pad': '.html .htm .css .xml .xsd .xsl .xslt',
     'jsts-pad': '.js .mjs .cjs .ts .mts .cts .jsx .tsx',
     'portapad': '.pdf',
-    'qapytupad': '.epub',
+    'qapyturrinco': '.epub',
     'dodo-pad': '.wav .flac',
 }
 
@@ -46,7 +46,7 @@ class CatalogueRoutingTests(unittest.TestCase):
         self.assertEqual(len(extensions),37)
         self.assertEqual(len(mimes),24)
         self.assertEqual(set(EXPECTED_PACKAGE_DIRECTORIES),set(profiles))
-        self.assertEqual(raw['catalog_revision'],25)
+        self.assertEqual(raw['catalog_revision'],26)
 
     def test_exact_formats_and_capabilities(self):
         profiles = catalogue.load_catalog()
@@ -141,17 +141,18 @@ class CatalogueRoutingTests(unittest.TestCase):
         self.assertIn('self.developer_mode_action.setShortcut("F12")',source)
 
     def test_readme_scope(self):
-        # Exact user-authorised 1.4.0 baseline plus the single approved Mosayq entry.
+        # Exact approved 1.4.1 README with only version, reader identity and
+        # alphabetical application ordering inside the definitive index changed.
         import hashlib
+        import re
         readme = (ROOT/'README.md').read_bytes()
-        marker = f'**Current release:** `{__version__}`'.encode()
-        self.assertEqual(readme.count(marker), 1)
-        entry = b'- **[Mosayq Pad](https://github.com/pythoine/mosayq-pad)** \xe2\x80\x94 Offline, colour-organised notes and checklists with local SQLite storage.\n'
-        self.assertEqual(readme.count(entry), 1)
-        utilities = readme.split(b"### Online and offline utilities\n", 1)[1].split(b"\n### Integrated ecosystems", 1)[0]
-        self.assertIn(entry, utilities)
-        original = readme.replace(marker, b'**Current release:** `1.4.0`', 1).replace(entry, b'', 1)
-        self.assertEqual(hashlib.sha256(original).hexdigest(),
-                         '7d12378226f179e219dd63808cbe63b7238a049639e0123564710dd63c226259')
+        self.assertEqual(hashlib.sha256(readme).hexdigest(),
+                         '74b52cb567d41bcc27cf43747429b3c0ac0d8b31e43e5ea05c8d09d643815b7f')
+        self.assertIn(f'**Current release:** `{__version__}`'.encode(), readme)
+        index = readme.decode().split('## Applications — definitive index', 1)[1].split('## A family, not a monolith', 1)[0]
+        for group in index.split('\n### ')[1:]:
+            names = re.findall(r'^- \*\*\[([^]]+)\]', group, re.MULTILINE)
+            self.assertEqual(names, sorted(names, key=str.casefold))
+        self.assertIn('[Qapyturrinco](https://github.com/pythoine/qapyturrinco)', index)
 
 if __name__=='__main__': unittest.main()

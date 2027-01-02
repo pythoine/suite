@@ -1,3 +1,9 @@
+## Suite Pythoine 1.4.2 — Qapyturrinco reader identity
+
+- Replace QapytuPad with Qapyturrinco as the sole supported EPUB reader. Catalogue revision 26; use the exact supplied Qapyturrinco 0.5.3 technical identity, repository, application directory, description and official 256 × 256 icon. EPUB extensions, MIME types and routing capabilities are unchanged.
+- Retire QapytuPad, Kapitulindo, Qapypad and Kapipad identities without successor aliases or preference migration. Existing retirement policy rejects old packages and excludes old saved groups/routes; no user files or installed application folders are deleted.
+- Root README changes are limited to the version, EPUB reader name/link, and alphabetical application ordering within existing index categories.
+
 ## Suite Pythoine 1.4.1 — Mosayq Pad and universal ZIP ceiling
 
 - Recognise Mosayq Pad as a standalone non-routing Extension, with its exact trusted identity, repository, package directory and 256 × 256 catalogue icon. Catalogue revision 25.

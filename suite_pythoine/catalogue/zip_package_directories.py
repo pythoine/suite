@@ -15,7 +15,7 @@ EXPECTED_PACKAGE_DIRECTORIES = {
     'jsts-pad': 'jsts_pad',
     'dodo-pad': 'dodo_pad',
     'abskwondo': 'abskwondo',
-    'qapytupad': 'qapytupad',
+    'qapyturrinco': 'qapyturrinco',
     'maqaronydesk': 'maqarony_desk',
     'riqatonydesk': 'riqatony_desk',
     'gitten': 'gitten',
